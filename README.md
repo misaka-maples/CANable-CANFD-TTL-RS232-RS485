@@ -51,10 +51,26 @@
 | `pcb/外壳挡板.epcb2` | 配套外壳挡板 PCB 源文件 |
 | `CANable_CANFD_PCB1_Gerber.zip` | 已导出的制板 Gerber 压缩包，可直接发给 PCB 厂打样 |
 | `CANable_CANFD_BOM.csv` | 去重整理后的单板 BOM 清单（CSV 格式） |
-| `CANable_CANFD_BOM.xlsx` | 单板 BOM 清单（Excel 格式，含参考立创编号与焊接备注） |
-| `CANable_CANFD_BOM_报价优化版.xlsx` | 面向 BOM 配单商的 2 套 / 5 套比价与降本平替确认表（含常用封装防错标注） |
+| `CANable_CANFD_BOM_已下单报价单.xlsx` | **最终已下单配单报价表**（5 整套含备品 + 运费 ¥236，含实际采纳的 `STM32G431CBT6` / `CA-IS3721HS` 等平替型号与单价） |
+| `enclosure/` | **3D 打印参数化外壳工程**（上下盖 `.STEP` / `.STL`、整机装配体 `.STEP`、`build123d` 建模脚本及 4 视角预览图） |
 | `docs/pcb_layout.png` | 主板 PCB 2D 布局布线预览图 |
 | `eprj3-intro.md` | 嘉立创 EDA 专业版 `.eprj3` 目录结构参考说明 |
+
+---
+
+## 3D 打印外壳（`enclosure/`）
+
+使用 `build123d` 根据 `pcb/PCB1.epcb2` 精确坐标参数化生成（已通过 `trimesh` 水密闭合检测及零干涉布尔体积校验，可直接用于 FDM / 光固化 3D 打印或导入 SolidWorks / Fusion360）：
+
+![3D Enclosure Preview](enclosure/preview_enclosure.png)
+
+- **外壳尺寸**：`85.1 × 54.6 × 19.3 mm`（壁厚 `2.2 mm`，凹凸止口咬合，内部预留底部焊脚净空 `2.5 mm` 与顶部 `11.2 mm` 空间避让 `B0505S-1W`）
+- **接口与开窗**：
+  - 左侧 `J1` Type-C 穿口 + 粗插头沉台凹槽；
+  - 右上顶面 `CN7` 10P 直针插拔端子窗口（`10.2 × 36.6 mm`），并在顶面精确对齐 3.5mm 间距凹刻 **`CANL / CANH / 485A / 485B / 232R / 232T / AGND / TTLR / TTLT / GND`** 引脚丝印；
+  - 4 颗 LED 导光孔（`UART` / `CAN`）与左下角 SWD 调试窗口（`3V3 / DIO / CLK / GND`）。
+- **组装紧固件**：**4 颗 `M3 × 14 mm` 或 `M3 × 16 mm` 沉头螺丝**（穿过底部沉头孔与 PCB 四角 `K1–K4` 自攻锁入上盖）。
+- **核心文件**：`enclosure/CANable_CANFD_Top.stl`、`enclosure/CANable_CANFD_Bottom.stl`、`enclosure/CANable_CANFD_Assembly.step`、`enclosure/generate_enclosure.py`。
 
 ---
 
@@ -79,11 +95,19 @@
 
 ## 调试与固件烧录指南
 
-- **SWD 调试焊盘**：板载已重排并标注顶层丝印 `3V3` / `DIO` / `CLK` / `GND`（4 焊盘），可外接 ST-LINK / DAPLink 调试。
-- **USB DFU 免烧录器刷写**：按住 `BOOT0` 按键（或上电时拉高 `BOOT0`）插入 Type-C，可通过 **STM32CubeProgrammer** 直接识别 STM32G431 USB DFU 烧录固件。
+- **串口通道（`CH340C`）**：免刷固件，焊好后插上 Type-C 即可直接识别为串口设备（TTL / RS232 / RS485 自动合流）。
+- **`STM32G431` 实测引脚定义（写自定义固件用）**：
+  - `FDCAN1_RX`：**`PB8-BOOT0`**（Pin 45，复用 `AF9`）
+  - `FDCAN1_TX`：**`PB9`**（Pin 46，复用 `AF9`）
+  - `USB D- / D+`：**`PA11 / PA12`**（内部 `HSI` 160MHz + `HSI48` 开 CRS 自动校准，不焊外部晶振也能稳跑）
+  - `CAN TX / RX LED`：**`PA0`**（Pin 8，`LED10`）/ **`PA15`**（Pin 39，`LED11`），**低电平点亮**
+  - `SWD 调试口`：**`PA13 (SWDIO) / PA14 (SWCLK)`**，已引出至顶层丝印 `3V3 / DIO / CLK / GND` 4 焊盘
+- **烧录与关键防坑（`PB8-BOOT0` Option Bytes）**：
+  - 全新空白芯片插 Type-C 会自动进内置 **USB DFU**（也可用 ST-LINK / DAPLink 接 SWD）；
+  - ⚠️ 因为 `PB8` 同时是 `BOOT0` 引脚且接在隔离器输出端（空闲默认高电平），**首次烧完固件务必在 STM32CubeProgrammer 的 `OB -> User Configuration` 中取消勾选 `nSWBOOT0` 并保持 `nBOOT0 = 1` 点击 `Apply`**，否则重新上电会一直进入 DFU 而不启动主程序！
 - **推荐固件**：
-  - [CANable 2.0 官方固件（canable2-fw）](https://github.com/normaldotcom/canable2-fw)（支持 `STM32G431`，兼容 `slcan` 与 `candleLight` SocketCAN 模式）
-  - 配合上位机：`cangaroo`、`SavvyCAN`、Linux `can-utils`（`ip link set can0 type can bitrate 500000 dbitrate 2000000 fd on`）等。
+  - [candleLight_fw（gs_usb 原生 SocketCAN）](https://github.com/candle-usb/candleLight_fw) 或 [canable2-fw（slcan）](https://github.com/normaldotcom/canable2-fw)
+  - Linux SocketCAN 示例：`sudo ip link set can0 type can bitrate 500000 dbitrate 2000000 fd on && sudo ip link set can0 up`（配合 `cangaroo` / `can-utils`）。
 
 ---
 

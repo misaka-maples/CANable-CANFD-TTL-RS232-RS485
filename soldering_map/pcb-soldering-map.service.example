@@ -1,0 +1,15 @@
+[Unit]
+Description=CANable-CANFD PCB Soldering Map Persistence Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=<USER>
+WorkingDirectory=/path/to/CANable-CANFD-TTL-RS232-RS485/soldering_map
+ExecStart=/usr/bin/python3 /path/to/CANable-CANFD-TTL-RS232-RS485/soldering_map/server.py --port 18765
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

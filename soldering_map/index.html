@@ -1,0 +1,2368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CANable-CANFD 四合一调试器 · 交互式焊接位置图</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #0b1120;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input {
+      font-family: inherit;
+    }
+    button {
+      cursor: pointer;
+      color: inherit;
+    }
+    code, .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    .app-container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    @media (max-width: 640px) {
+      .app-container {
+        padding: 12px;
+      }
+    }
+
+    .card {
+      background-color: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .header-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: #f8fafc;
+    }
+    .subtitle {
+      margin: 2px 0 0 0;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .subtitle code {
+      color: #7dd3fc;
+      background-color: #0f172a;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid #1e293b;
+    }
+
+    .progress-area {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 240px;
+      justify-content: flex-end;
+    }
+    .progress-box {
+      width: 196px;
+    }
+    .progress-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+    .muted {
+      color: #94a3b8;
+    }
+    .progress-count {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: #f8fafc;
+    }
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background-color: #1e293b;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background-color: #22c55e;
+      transition: width 0.25s ease;
+    }
+
+    .divider-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid #1f2937;
+      font-size: 12px;
+    }
+    .toolbar-row {
+      justify-content: space-between;
+    }
+    .toolbar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .step-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .btn {
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+      border: 1px solid #1f2937;
+      background-color: #0f172a;
+      color: #f8fafc;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .btn:hover:not(:disabled) {
+      background-color: #1e293b;
+      border-color: #334155;
+    }
+    .btn-primary {
+      background-color: #38bdf8;
+      color: #082f49;
+      border-color: #38bdf8;
+      font-weight: 600;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background-color: #7dd3fc;
+      border-color: #7dd3fc;
+    }
+    .btn-success {
+      background-color: #22c55e;
+      color: #052e16;
+      border-color: #22c55e;
+      font-weight: 600;
+    }
+    .btn-success:hover:not(:disabled) {
+      background-color: #4ade80;
+      border-color: #4ade80;
+    }
+    .btn-dnp {
+      background-color: rgba(239, 68, 68, 0.1);
+      color: #ef4444;
+      border-color: rgba(239, 68, 68, 0.45);
+      font-weight: 600;
+      cursor: not-allowed;
+      opacity: 0.85;
+    }
+
+    .zoom-group {
+      display: inline-flex;
+      border-radius: 8px;
+      border: 1px solid #1f2937;
+      overflow: hidden;
+      background-color: #0f172a;
+    }
+    .zoom-btn {
+      padding: 4px 10px;
+      font-size: 12px;
+      border: none;
+      background-color: transparent;
+      color: #cbd5e1;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .zoom-btn:hover {
+      background-color: #1e293b;
+    }
+    .zoom-btn.active {
+      background-color: #38bdf8;
+      color: #082f49;
+      font-weight: 700;
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+      padding: 4px 9px;
+      border-radius: 8px;
+      border: 1px solid #1f2937;
+      background-color: #0f172a;
+      color: #e2e8f0;
+    }
+    .toggle-label:hover {
+      background-color: #1e293b;
+    }
+    .toggle-label input {
+      accent-color: #38bdf8;
+      margin: 0;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      color: #94a3b8;
+      font-size: 12px;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .dot-pin1 {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background-color: #ef4444;
+      display: inline-block;
+    }
+    .dot-tvs {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      background-color: #facc15;
+      display: inline-block;
+    }
+    .dot-led {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      background-color: #22c55e;
+      display: inline-block;
+    }
+    .dot-dnp {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      border: 1px dashed #ef4444;
+      display: inline-block;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (min-width: 1024px) {
+      .main-grid {
+        grid-template-columns: minmax(0, 8fr) minmax(300px, 4fr);
+      }
+    }
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .board-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .board-viewport {
+      width: 100%;
+      overflow: auto;
+      border-radius: 10px;
+      border: 1px solid #1f2937;
+      background-color: #0b1310;
+      padding: 8px;
+    }
+    .svg-scale-box {
+      transform-origin: top left;
+      transition: width 0.2s ease;
+      min-width: 680px;
+      width: 100%;
+    }
+    #pcbSvg {
+      width: 100%;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+
+    @keyframes pulseHalo {
+      0%, 100% { stroke-opacity: 0.95; stroke-width: 4; }
+      50% { stroke-opacity: 0.35; stroke-width: 8; }
+    }
+    .halo-pulse {
+      animation: pulseHalo 1.4s ease-in-out infinite;
+    }
+    .comp-group {
+      cursor: pointer;
+      transition: opacity 0.18s ease;
+    }
+    .comp-dimmed {
+      opacity: 0.16;
+    }
+
+    .insp-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .insp-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .insp-des {
+      font-size: 16px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background-color: #1e293b;
+      color: #f8fafc;
+    }
+    .insp-model {
+      font-size: 14px;
+      font-weight: 600;
+      color: #f8fafc;
+    }
+    .insp-pkg {
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid #1f2937;
+      color: #94a3b8;
+    }
+    .badge {
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 500;
+    }
+    .badge-primary {
+      background-color: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+    }
+    .badge-warning {
+      background-color: rgba(245, 158, 11, 0.15);
+      color: #f59e0b;
+    }
+    .badge-error {
+      background-color: rgba(239, 68, 68, 0.15);
+      color: #ef4444;
+    }
+    .insp-pos {
+      margin: 4px 0 0 0;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .insp-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #1f2937;
+      font-size: 12px;
+    }
+    @media (min-width: 768px) {
+      .insp-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    .insp-box {
+      border-radius: 8px;
+      background-color: #0f172a;
+      border: 1px solid #1e293b;
+      padding: 10px 12px;
+    }
+    .insp-box-title {
+      font-weight: 600;
+      color: #f8fafc;
+      margin-bottom: 4px;
+    }
+    .insp-box-body {
+      color: #e2e8f0;
+      line-height: 1.6;
+    }
+    .insp-box-body.tip {
+      color: #94a3b8;
+    }
+
+    .sidebar-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+    .sidebar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sidebar-head h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .search-input {
+      width: 100%;
+      padding: 7px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+      background-color: #0b1120;
+      border: 1px solid #1f2937;
+      color: #f8fafc;
+      outline: none;
+    }
+    .search-input::placeholder {
+      color: #64748b;
+    }
+    .search-input:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 1px #38bdf8;
+    }
+    .bom-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    @media (min-width: 1024px) {
+      .bom-list {
+        max-height: 680px;
+        overflow-y: auto;
+        padding-right: 4px;
+      }
+    }
+    .bom-group-card {
+      border-radius: 8px;
+      border: 1px solid #1f2937;
+      background-color: #0f172a;
+      padding: 10px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .bom-group-card.highlighted {
+      border-color: #38bdf8;
+      background-color: rgba(56, 189, 248, 0.1);
+    }
+    .bom-group-card.dnp {
+      border-color: rgba(239, 68, 68, 0.4);
+      background-color: rgba(239, 68, 68, 0.06);
+    }
+    .bom-group-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .bom-group-name {
+      font-size: 12px;
+      font-weight: 500;
+      color: #f8fafc;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .bom-group-count {
+      flex-shrink: 0;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .bom-group-count.dnp-text {
+      color: #ef4444;
+      font-weight: 600;
+    }
+    .pill-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px;
+    }
+    .pill {
+      padding: 2px 7px;
+      font-size: 12px;
+      border-radius: 6px;
+      border: 1px solid #1f2937;
+      background-color: #111827;
+      color: #e2e8f0;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .pill:hover {
+      background-color: #1e293b;
+    }
+    .pill.selected {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 1px #38bdf8;
+      font-weight: 700;
+    }
+    .pill.done {
+      background-color: rgba(34, 197, 94, 0.18);
+      color: #4ade80;
+      border-color: rgba(34, 197, 94, 0.45);
+    }
+    .pill.dnp {
+      color: #ef4444;
+      text-decoration: line-through;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+    .empty-msg {
+      font-size: 12px;
+      color: #94a3b8;
+      padding: 24px 0;
+      text-align: center;
+    }
+
+    .board-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .board-select {
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background-color: #0f172a;
+      color: #f8fafc;
+      outline: none;
+    }
+    .board-select:focus {
+      border-color: #38bdf8;
+    }
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 1px solid #1f2937;
+      background-color: #0f172a;
+      color: #94a3b8;
+    }
+    .sync-badge.sync-ok {
+      border-color: rgba(34, 197, 94, 0.45);
+      background-color: rgba(34, 197, 94, 0.12);
+      color: #4ade80;
+    }
+    .sync-badge.sync-pending {
+      border-color: rgba(245, 158, 11, 0.45);
+      background-color: rgba(245, 158, 11, 0.12);
+      color: #fbbf24;
+    }
+    .sync-badge.sync-err {
+      border-color: rgba(239, 68, 68, 0.45);
+      background-color: rgba(239, 68, 68, 0.12);
+      color: #f87171;
+    }
+
+    .history-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .history-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .history-head h3 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 240px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background-color: #0f172a;
+      border: 1px solid #1e293b;
+      font-size: 12px;
+      flex-wrap: wrap;
+    }
+    .history-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .history-time {
+      color: #94a3b8;
+      font-size: 12px;
+    }
+    .history-board {
+      color: #cbd5e1;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background-color: #1e293b;
+    }
+    .history-tag {
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    .tag-done {
+      background-color: rgba(34, 197, 94, 0.16);
+      color: #4ade80;
+    }
+    .tag-undo {
+      background-color: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+    }
+    .tag-clear {
+      background-color: rgba(239, 68, 68, 0.16);
+      color: #f87171;
+    }
+    .tag-board {
+      background-color: rgba(56, 189, 248, 0.16);
+      color: #38bdf8;
+    }
+    .history-des {
+      padding: 1px 7px;
+      border-radius: 5px;
+      border: 1px solid #334155;
+      background-color: #111827;
+      color: #38bdf8;
+      font-weight: 700;
+    }
+    .history-des:hover {
+      background-color: #1e293b;
+    }
+
+    .conn-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .conn-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .conn-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .conn-title-wrap h3 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .conn-summary {
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background-color: rgba(56, 189, 248, 0.12);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .conn-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+    .conn-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 340px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .conn-row {
+      border-radius: 8px;
+      border: 1px solid #1e293b;
+      background-color: #0f172a;
+      padding: 9px 11px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .conn-row:hover {
+      border-color: #334155;
+      background-color: #131d33;
+    }
+    .conn-row.focused {
+      border-color: #38bdf8;
+      background-color: rgba(56, 189, 248, 0.1);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+    .conn-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .conn-row-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+    .conn-swatch {
+      width: 18px;
+      height: 4px;
+      border-radius: 2px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .conn-swatch.dashed {
+      background: repeating-linear-gradient(90deg, currentColor 0 5px, transparent 5px 8px);
+      height: 3px;
+    }
+    .conn-src-pin {
+      padding: 1px 6px;
+      border-radius: 4px;
+      background-color: #1e293b;
+      color: #f8fafc;
+      font-weight: 700;
+    }
+    .conn-net-name {
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .conn-type-badge {
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+    .conn-type-sig {
+      background-color: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+    }
+    .conn-type-pwr {
+      background-color: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+    }
+    .conn-type-gnd {
+      background-color: rgba(148, 163, 184, 0.18);
+      color: #cbd5e1;
+    }
+    .conn-stat-text {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .conn-peers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .peer-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background-color: #111827;
+      color: #e2e8f0;
+      font-size: 12px;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .peer-chip:hover:not(:disabled) {
+      background-color: #1e293b;
+      border-color: #38bdf8;
+    }
+    .peer-chip.swd {
+      cursor: default;
+      border-color: rgba(250, 204, 21, 0.45);
+      color: #fde047;
+    }
+    .peer-tag-dnp {
+      font-size: 12px;
+      color: #f87171;
+      font-weight: 600;
+    }
+    .peer-tag-opt {
+      font-size: 12px;
+      color: #fbbf24;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Header & Progress -->
+    <header class="card header-card">
+      <div class="header-top">
+        <div>
+          <h1 class="title">CANable-CANFD-TTL-RS232-RS485 · 顶层 1:1 焊接位置图</h1>
+          <p class="subtitle">
+            基于 <code>pcb/PCB1.epcb2</code>（80 × 49.5 mm，全单面顶层贴装）：点击任意元件查看 1 脚/极性朝向并打卡记录进度
+          </p>
+        </div>
+        <div class="progress-area">
+          <div class="board-bar">
+            <select id="boardSelect" class="board-select" aria-label="选择电路板"></select>
+            <button id="btnNewBoard" type="button" class="btn">+ 新板</button>
+            <span id="syncStatus" class="sync-badge">● 仅本地存储</span>
+          </div>
+          <div class="progress-box">
+            <div class="progress-label-row">
+              <span class="muted">必焊进度</span>
+              <span id="progressText" class="mono progress-count">已焊 0 / 79 必焊件</span>
+            </div>
+            <div class="progress-track">
+              <div id="progressBar" class="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+          <button id="btnClearProgress" type="button" class="btn">清空已焊进度</button>
+        </div>
+      </div>
+
+      <!-- Step Filter Bar -->
+      <div class="divider-row">
+        <span class="muted">焊接阶段:</span>
+        <div id="stepFilters" class="step-filters"></div>
+      </div>
+
+      <!-- Display & Zoom Toolbar -->
+      <div class="divider-row toolbar-row">
+        <div class="toolbar-left">
+          <span class="muted">缩放:</span>
+          <div id="zoomButtons" class="zoom-group">
+            <button type="button" data-zoom="1" class="zoom-btn mono active">100%</button>
+            <button type="button" data-zoom="1.4" class="zoom-btn mono">140%</button>
+            <button type="button" data-zoom="1.8" class="zoom-btn mono">180%</button>
+          </div>
+          <label class="toggle-label">
+            <input id="toggleAllLabels" type="checkbox" />
+            <span>显示全部位号丝印（含 0603）</span>
+          </label>
+          <button id="btnResetHighlight" type="button" class="btn">重置高亮</button>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><span class="dot-pin1"></span>1 脚位置</span>
+          <span class="legend-item"><span class="dot-tvs"></span>TVS 色环(阴极)</span>
+          <span class="legend-item"><span class="dot-led"></span>LED 绿标(负极)</span>
+          <span class="legend-item"><span class="dot-dnp"></span>DNP 严禁焊接</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Split Layout: PCB Map + Inspector/BOM -->
+    <div class="main-grid">
+      <div class="left-col">
+        <!-- SVG Board Viewport -->
+        <section class="card">
+          <div class="board-meta">
+            <span>顶层俯视图（元件面） · 1 mm = 10 SVG 单位</span>
+            <span id="activeFilterSummary" class="mono">当前显示: 全部 88 个元件</span>
+          </div>
+          <div class="board-viewport">
+            <div id="svgScaleBox" class="svg-scale-box">
+              <svg id="pcbSvg" viewBox="-55 -40 960 575" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <pattern id="isoHatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <line x1="0" y1="0" x2="0" y2="12" stroke="#f59e0b" stroke-width="2" stroke-opacity="0.35" />
+                  </pattern>
+                  <filter id="glowSelect" x="-40%" y="-40%" width="180%" height="180%">
+                    <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#38bdf8" flood-opacity="0.95" />
+                  </filter>
+                </defs>
+
+                <!-- Orientation margin guides -->
+                <text x="0" y="-16" fill="#94a3b8" font-size="14" font-weight="600">← 左侧: Type-C 母座 J1（USB 输入）</text>
+                <text x="800" y="-16" fill="#94a3b8" font-size="14" font-weight="600" text-anchor="end">右侧: 10P 接线端子 CN7 →</text>
+                <text x="400" y="518" fill="#64748b" font-size="12" text-anchor="middle">板子尺寸: 80.0 × 49.5 mm · 非隔离区(左 GND) | 隔离区(右 AGND)</text>
+
+                <!-- PCB Substrate -->
+                <rect x="0" y="0" width="800" height="495" rx="38.1" ry="38.1" fill="#0d4a28" stroke="#22c55e" stroke-width="2" stroke-opacity="0.65" />
+                <!-- Inner silkscreen border -->
+                <rect x="6" y="6" width="788" height="483" rx="33" ry="33" fill="none" stroke="#86efac" stroke-width="0.8" stroke-opacity="0.22" />
+
+                <!-- Center Isolation Zone X=37.5..42.5mm => sx=375..425 -->
+                <rect x="375" y="4" width="50" height="487" fill="url(#isoHatch)" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="5,4" stroke-opacity="0.65" />
+                <rect x="364" y="232" width="72" height="32" rx="4" fill="#1e293b" fill-opacity="0.85" stroke="#f59e0b" stroke-width="1" />
+                <text x="400" y="246" fill="#fbbf24" font-size="12" font-weight="700" text-anchor="middle">隔离带</text>
+                <text x="400" y="259" fill="#fde68a" font-size="12" text-anchor="middle">GND | AGND</text>
+
+                <!-- 4 SWD Test Pads (Bottom-left: y=-19.05mm => sy=438, x=11.43,13.97,16.51,19.05 => sx=114.3,139.7,165.1,190.5) -->
+                <g id="swdPads">
+                  <rect x="97" y="422" width="110" height="45" rx="6" fill="#09381e" stroke="#eab308" stroke-width="1" stroke-dasharray="3,2" />
+                  <circle cx="114.3" cy="438" r="6" fill="#facc15" stroke="#ca8a04" stroke-width="1.5" />
+                  <circle cx="139.7" cy="438" r="6" fill="#facc15" stroke="#ca8a04" stroke-width="1.5" />
+                  <circle cx="165.1" cy="438" r="6" fill="#facc15" stroke="#ca8a04" stroke-width="1.5" />
+                  <circle cx="190.5" cy="438" r="6" fill="#facc15" stroke="#ca8a04" stroke-width="1.5" />
+                  <text x="114.3" y="460" fill="#fef08a" font-size="12" text-anchor="middle">3V3</text>
+                  <text x="139.7" y="460" fill="#fef08a" font-size="12" text-anchor="middle">DIO</text>
+                  <text x="165.1" y="460" fill="#fef08a" font-size="12" text-anchor="middle">CLK</text>
+                  <text x="190.5" y="460" fill="#fef08a" font-size="12" text-anchor="middle">GND</text>
+                  <text x="152" y="418" fill="#fde047" font-size="12" text-anchor="middle">SWD 贴片测试盘</text>
+                </g>
+
+                <!-- Dynamic Layer Groups -->
+                <g id="layerMounting"></g>
+                <g id="layerComponents"></g>
+                <g id="layerDnpTop"></g>
+                <g id="layerConnections"></g>
+                <g id="layerLabels"></g>
+                <g id="layerOverlay"></g>
+              </svg>
+            </div>
+          </div>
+        </section>
+
+        <!-- Component Inspector Card -->
+        <section id="inspectorCard" class="card">
+          <div class="insp-head">
+            <div style="min-width: 0; flex: 1;">
+              <div class="insp-title-row">
+                <span id="inspDes" class="insp-des mono">U5</span>
+                <span id="inspModel" class="insp-model">STM32G431CBT6 / C8T6</span>
+                <span id="inspPkg" class="insp-pkg mono">LQFP-48</span>
+                <span id="inspBadge" class="badge badge-primary">① 密脚难点</span>
+              </div>
+              <p id="inspPos" class="insp-pos mono"></p>
+            </div>
+            <div>
+              <button id="btnToggleSoldered" type="button" class="btn btn-primary">标记为已焊</button>
+            </div>
+          </div>
+          <div class="insp-grid">
+            <div class="insp-box">
+              <div class="insp-box-title">朝向 / 1 脚 / 极性方向</div>
+              <div id="inspOrient" class="insp-box-body"></div>
+            </div>
+            <div class="insp-box">
+              <div class="insp-box-title">实操焊接要点</div>
+              <div id="inspTip" class="insp-box-body tip"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Connectivity Statistics Panel -->
+        <section id="connCard" class="card conn-card">
+          <div class="conn-head">
+            <div class="conn-title-wrap">
+              <h3>电气连通与引脚统计（万用表通断对照）</h3>
+              <span id="connSummary" class="conn-summary mono"></span>
+            </div>
+            <div class="conn-controls">
+              <label class="toggle-label">
+                <input id="toggleConnLines" type="checkbox" checked />
+                <span>显示飞线</span>
+              </label>
+              <label class="toggle-label">
+                <input id="togglePowerLines" type="checkbox" />
+                <span>含电源/地飞线</span>
+              </label>
+              <button id="btnResetFocusNet" type="button" class="btn btn-primary" style="display: none;">查看全部网络</button>
+            </div>
+          </div>
+          <div id="connList" class="conn-list"></div>
+        </section>
+
+        <!-- Soldering History Log Panel -->
+        <section id="historyCard" class="card history-card">
+          <div class="history-head">
+            <h3>最近焊接记录历史</h3>
+            <span id="historyCount" class="muted mono" style="font-size: 12px;">共 0 条记录（服务端落盘保存）</span>
+          </div>
+          <div id="historyList" class="history-list">
+            <div class="empty-msg">暂无焊接记录，点击元件并“标记为已焊”后会自动保存到服务器硬盘</div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Sidebar: Grouped BOM Checklist -->
+      <aside class="card sidebar-card">
+        <div class="sidebar-head">
+          <h2>BOM 分组核对表</h2>
+          <span class="muted" style="font-size: 12px;">点击组别在板图高亮</span>
+        </div>
+        <div>
+          <input id="bomSearch" type="text" class="search-input" placeholder="搜索位号、型号或阻容值（如 U5、100nF、S8550）" />
+        </div>
+        <div id="bomList" class="bom-list"></div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const RAW_COMPONENTS = [
+      {"d": "C28", "x": 28.96, "y": -17.4, "r": 270, "w": 2.2, "h": 0.9, "m": null, "cat": "电容", "val": "100nF 0603", "pkg": "C0603"},
+      {"d": "C31", "x": 19.68, "y": 17.09, "r": 270, "w": 2.2, "h": 0.9, "m": null, "cat": "电容", "val": "100nF 0603", "pkg": "C0603"},
+      {"d": "C32", "x": 36.58, "y": 5.97, "r": 0, "w": 2.2, "h": 0.9, "m": null, "cat": "电容", "val": "100nF 0603", "pkg": "C0603"},
+      {"d": "C33", "x": 28.07, "y": 10.67, "r": 270, "w": 2.2, "h": 0.9, "m": null, "cat": "电容", "val": "100nF 0603", "pkg": "C0603"},
+      {"d": "C34", "x": 15.49, "y": 8.51, "r": 180, "w": 2.2, "h": 0.9, "m": null, "cat": "电容", "val": "100nF 0603", "pkg": "C0603"},
+      {"d": "C35", "x": 53.97, "y": -1.14, "r": 0, "w": 2.2, "h": 0.9, "m": null, "cat": "电容", "val": "10uF", "pkg": "C0603"},
+      {"d": "C36", "x": 43.43, "y": 5.97, "r": 0, "w": 2.2, "h": 0.9, "m": null, "cat": "电容", "val": "100nF 0603", "pkg": "C0603"},
+      {"d": "C38", "x": 44.83, "y": -11.68, "r": 90, "w": 2.2, "h": 0.9, "m": null, "cat": "电容", "val": "100nF 0603", "pkg": "C0603"},
+      {"d": "C39", "x": 64.9, "y": 11.81, "r": 0, "w": 2.2, "h": 0.9, "m": null, "cat": "电容", "val": "100nF 0603", "pkg": "C0603"},
+      {"d": "C40", "x": 64.9, "y": 8.13, "r": 0, "w": 2.2, "h": 0.9, "m": null, "cat": "电容", "val": "100nF 0603", "pkg": "C0603"},
+      {"d": "C41", "x": 53.47, "y": 8.89, "r": 90, "w": 2.2, "h": 0.9, "m": null, "cat": "电容", "val": "10uF", "pkg": "C0603"},
+      {"d": "C42", "x": 64.9, "y": 13.65, "r": 0, "w": 2.2, "h": 0.9, "m": null, "cat": "电容", "val": "100nF 0603", "pkg": "C0603"},
+      {"d": "C43", "x": 64.9, "y": 9.97, "r": 0, "w": 2.2, "h": 0.9, "m": null, "cat": "电容", "val": "100nF 0603", "pkg": "C0603"},
+      {"d": "C44", "x": 17.91, "y": 17.09, "r": 270, "w": 2.2, "h": 0.9, "m": null, "cat": "电容", "val": "100nF 0603", "pkg": "C0603"},
+      {"d": "C45", "x": 28.32, "y": 17.14, "r": 270, "w": 2.2, "h": 0.9, "m": null, "cat": "电容", "val": "100nF 0603", "pkg": "C0603"},
+      {"d": "C46", "x": 5.59, "y": -9.53, "r": 180, "w": 2.2, "h": 0.9, "m": null, "cat": "电容", "val": "10uF", "pkg": "C0603"},
+      {"d": "C47", "x": 8.76, "y": -6.35, "r": 90, "w": 2.2, "h": 0.9, "m": null, "cat": "电容", "val": "100nF 0603", "pkg": "C0603"},
+      {"d": "C48", "x": 52.58, "y": -12.45, "r": 0, "w": 2.2, "h": 0.9, "m": null, "cat": "电容", "val": "100nF 0603", "pkg": "C0603"},
+      {"d": "C49", "x": 21.21, "y": -17.4, "r": 270, "w": 2.2, "h": 0.9, "m": null, "cat": "电容", "val": "100nF 0603", "pkg": "C0603"},
+      {"d": "C50", "x": 25.02, "y": -17.4, "r": 270, "w": 2.2, "h": 0.9, "m": null, "cat": "电容", "val": "100nF 0603", "pkg": "C0603"},
+      {"d": "C51", "x": 31.37, "y": -7.06, "r": 0, "w": 1.88, "h": 0.54, "m": null, "cat": "可选(可不焊)", "val": "22pF 0402", "pkg": "C0402"},
+      {"d": "C52", "x": 31.37, "y": -13.16, "r": 0, "w": 1.88, "h": 0.54, "m": null, "cat": "可选(可不焊)", "val": "22pF 0402", "pkg": "C0402"},
+      {"d": "C53", "x": 10.46, "y": -0.38, "r": 270, "w": 2.2, "h": 0.9, "m": null, "cat": "电容", "val": "10uF 0603", "pkg": "C0603"},
+      {"d": "C54", "x": 10.46, "y": -3.3, "r": 270, "w": 2.2, "h": 0.9, "m": null, "cat": "电容", "val": "100nF 0603", "pkg": "C0603"},
+      {"d": "C55", "x": 10.46, "y": -6.6, "r": 270, "w": 2.2, "h": 0.9, "m": null, "cat": "电容", "val": "100nF 0603", "pkg": "C0603"},
+      {"d": "CN7", "x": 75.0, "y": 0.0, "r": 90, "w": 33.9, "h": 2.4, "m": [75.0, -15.75], "cat": "接口/防护", "val": "3.5mm 10P 插拔接线端子", "pkg": "10P P=3.5mm 直插"},
+      {"d": "D1", "x": 65.41, "y": 4.06, "r": 180, "w": 6.72, "h": 2.94, "m": [67.78, 4.06], "cat": "接口/防护", "val": "TVS 二极管 SMBJ36A (单向/双向按原版单向)", "pkg": "SMB (DO-214AA)"},
+      {"d": "D2", "x": 65.53, "y": -0.55, "r": 180, "w": 6.72, "h": 2.94, "m": [67.91, -0.55], "cat": "接口/防护", "val": "TVS 二极管 SMBJ36A (单向/双向按原版单向)", "pkg": "SMB (DO-214AA)"},
+      {"d": "D3", "x": 65.41, "y": -5.17, "r": 180, "w": 6.72, "h": 2.94, "m": [67.78, -5.17], "cat": "接口/防护", "val": "TVS 二极管 SMBJ36A (单向/双向按原版单向)", "pkg": "SMB (DO-214AA)"},
+      {"d": "D4", "x": 65.28, "y": -9.79, "r": 180, "w": 6.72, "h": 2.94, "m": [67.66, -9.79], "cat": "接口/防护", "val": "TVS 二极管 SMBJ36A (单向/双向按原版单向)", "pkg": "SMB (DO-214AA)"},
+      {"d": "D6", "x": 67.94, "y": -13.97, "r": 90, "w": 3.15, "h": 2.7, "m": null, "cat": "接口/防护", "val": "CAN 总线 ESD 保护", "pkg": "SOT-23-3"},
+      {"d": "D13", "x": 11.94, "y": -9.91, "r": 0, "w": 3.25, "h": 2.6, "m": null, "cat": "接口/防护", "val": "USB ESD 保护二极管", "pkg": "SOT-23-3"},
+      {"d": "D14", "x": 15.49, "y": 5.59, "r": 0, "w": 3.25, "h": 2.6, "m": null, "cat": "接口/防护", "val": "USB ESD 保护二极管", "pkg": "SOT-23-3"},
+      {"d": "F1", "x": 4.95, "y": -7.11, "r": 0, "w": 4.08, "h": 1.73, "m": null, "cat": "接口/防护", "val": "自恢复保险丝 0.5A 30V 1206", "pkg": "1206"},
+      {"d": "F2", "x": 70.99, "y": -4.7, "r": 270, "w": 4.08, "h": 1.73, "m": null, "cat": "接口/防护", "val": "自恢复保险丝 0.5A 30V 1206", "pkg": "1206"},
+      {"d": "F3", "x": 70.99, "y": -9.4, "r": 90, "w": 4.08, "h": 1.73, "m": null, "cat": "接口/防护", "val": "自恢复保险丝 0.5A 30V 1206", "pkg": "1206"},
+      {"d": "J1", "x": 4.0, "y": 0.0, "r": -90, "w": 9.85, "h": 6.52, "m": null, "cat": "接口/防护", "val": "16P Type-C 母座", "pkg": "TYPE-C-31-M-12"},
+      {"d": "K1", "x": 4.0, "y": -20.75, "r": 0, "w": 6.5, "h": 6.5, "m": null, "cat": "安装孔", "val": "", "pkg": "125 X 300"},
+      {"d": "K2", "x": 4.0, "y": 20.75, "r": 0, "w": 6.5, "h": 6.5, "m": null, "cat": "安装孔", "val": "", "pkg": "125 X 300"},
+      {"d": "K3", "x": 76.0, "y": -20.75, "r": 0, "w": 6.5, "h": 6.5, "m": null, "cat": "安装孔", "val": "", "pkg": "125 X 300"},
+      {"d": "K4", "x": 76.0, "y": 20.75, "r": 0, "w": 6.5, "h": 6.5, "m": null, "cat": "安装孔", "val": "", "pkg": "125 X 300"},
+      {"d": "LED8", "x": 3.17, "y": 12.45, "r": 0, "w": 2.4, "h": 0.81, "m": [2.38, 12.44], "cat": "分立/LED", "val": "0603 发光二极管(红/任意色)", "pkg": "0603"},
+      {"d": "LED9", "x": 3.17, "y": 14.48, "r": 0, "w": 2.4, "h": 0.81, "m": [2.38, 14.47], "cat": "分立/LED", "val": "0603 发光二极管(红/任意色)", "pkg": "0603"},
+      {"d": "LED10", "x": 3.17, "y": -12.45, "r": 0, "w": 2.4, "h": 0.81, "m": [2.38, -12.45], "cat": "分立/LED", "val": "0603 发光二极管(红/任意色)", "pkg": "0603"},
+      {"d": "LED11", "x": 3.17, "y": -14.48, "r": 0, "w": 2.4, "h": 0.81, "m": [2.38, -14.48], "cat": "分立/LED", "val": "0603 发光二极管(红/任意色)", "pkg": "0603"},
+      {"d": "Q5", "x": 9.65, "y": 11.81, "r": 0, "w": 3.25, "h": 2.6, "m": null, "cat": "分立/LED", "val": "PNP 三极管 S8550", "pkg": "SOT-23"},
+      {"d": "Q6", "x": 9.65, "y": 14.99, "r": 0, "w": 3.25, "h": 2.6, "m": null, "cat": "分立/LED", "val": "PNP 三极管 S8550", "pkg": "SOT-23"},
+      {"d": "Q7", "x": 48.51, "y": 1.52, "r": 0, "w": 3.25, "h": 2.6, "m": null, "cat": "分立/LED", "val": "PNP 三极管 S8550", "pkg": "SOT-23"},
+      {"d": "R1", "x": 8.76, "y": 2.54, "r": 90, "w": 2.31, "h": 0.86, "m": null, "cat": "电阻", "val": "5.1K", "pkg": "R0603"},
+      {"d": "R2", "x": 8.76, "y": -2.54, "r": 270, "w": 2.31, "h": 0.86, "m": null, "cat": "电阻", "val": "5.1K", "pkg": "R0603"},
+      {"d": "R14", "x": 15.24, "y": -9.14, "r": 0, "w": 2.31, "h": 0.86, "m": null, "cat": "电阻", "val": "22R", "pkg": "R0603"},
+      {"d": "R15", "x": 15.24, "y": -10.67, "r": 0, "w": 2.31, "h": 0.86, "m": null, "cat": "电阻", "val": "22R", "pkg": "R0603"},
+      {"d": "R18", "x": 31.37, "y": -16.64, "r": 0, "w": 2.31, "h": 0.86, "m": null, "cat": "电阻", "val": "10K 0603 贴片电阻 (±1%/±5%)", "pkg": "R0603"},
+      {"d": "R19", "x": 6.22, "y": -12.45, "r": 0, "w": 2.31, "h": 0.86, "m": null, "cat": "电阻", "val": "1K", "pkg": "R0603"},
+      {"d": "R20", "x": 6.22, "y": -14.48, "r": 0, "w": 2.31, "h": 0.86, "m": null, "cat": "电阻", "val": "1K", "pkg": "R0603"},
+      {"d": "R25", "x": 26.42, "y": 17.14, "r": 90, "w": 2.31, "h": 0.86, "m": null, "cat": "电阻", "val": "10K 0603 贴片电阻 (±1%/±5%)", "pkg": "R0603"},
+      {"d": "R28", "x": 6.22, "y": 12.45, "r": 180, "w": 2.31, "h": 0.86, "m": null, "cat": "电阻", "val": "4.7K", "pkg": "R0603"},
+      {"d": "R29", "x": 12.95, "y": 10.79, "r": 180, "w": 2.31, "h": 0.86, "m": null, "cat": "电阻", "val": "1K", "pkg": "R0603"},
+      {"d": "R30", "x": 6.22, "y": 14.48, "r": 180, "w": 2.31, "h": 0.86, "m": null, "cat": "电阻", "val": "4.7K", "pkg": "R0603"},
+      {"d": "R31", "x": 12.95, "y": 13.97, "r": 180, "w": 2.31, "h": 0.86, "m": null, "cat": "电阻", "val": "1K", "pkg": "R0603"},
+      {"d": "R32", "x": 64.95, "y": 17.02, "r": 180, "w": 2.31, "h": 0.86, "m": null, "cat": "电阻", "val": "100R", "pkg": "R0603"},
+      {"d": "R33", "x": 64.95, "y": 15.38, "r": 180, "w": 2.31, "h": 0.86, "m": null, "cat": "电阻", "val": "100R", "pkg": "R0603"},
+      {"d": "R34", "x": 46.99, "y": -1.14, "r": 0, "w": 2.31, "h": 0.86, "m": null, "cat": "电阻", "val": "10K 0603 贴片电阻 (±1%/±5%)", "pkg": "R0603"},
+      {"d": "R35", "x": 50.42, "y": -1.14, "r": 0, "w": 2.31, "h": 0.86, "m": null, "cat": "电阻", "val": "10K 0603 贴片电阻 (±1%/±5%)", "pkg": "R0603"},
+      {"d": "R38", "x": 58.04, "y": -4.57, "r": 180, "w": 2.31, "h": 0.86, "m": null, "cat": "电阻", "val": "22R", "pkg": "R0603"},
+      {"d": "R39", "x": 58.04, "y": -5.84, "r": 180, "w": 2.31, "h": 0.86, "m": null, "cat": "电阻", "val": "22R", "pkg": "R0603"},
+      {"d": "R40", "x": 60.45, "y": -5.21, "r": 270, "w": 2.31, "h": 0.86, "m": null, "cat": "电阻", "val": "2.2K", "pkg": "R0603"},
+      {"d": "R41", "x": 58.04, "y": -3.3, "r": 0, "w": 2.31, "h": 0.86, "m": null, "cat": "电阻", "val": "1K", "pkg": "R0603"},
+      {"d": "R42", "x": 58.04, "y": -7.11, "r": 180, "w": 2.31, "h": 0.86, "m": null, "cat": "电阻", "val": "1K", "pkg": "R0603"},
+      {"d": "R44", "x": 55.88, "y": -12.45, "r": 180, "w": 2.31, "h": 0.86, "m": null, "cat": "电阻", "val": "10K 0603 贴片电阻 (±1%/±5%)", "pkg": "R0603"},
+      {"d": "R45", "x": 71.12, "y": -13.97, "r": 90, "w": 2.31, "h": 0.86, "m": null, "cat": "电阻", "val": "120R", "pkg": "R0603"},
+      {"d": "R48", "x": 40.0, "y": 13.72, "r": 180, "w": 2.31, "h": 0.86, "m": null, "cat": "DNP(不焊)", "val": "0R/NC", "pkg": "R0603"},
+      {"d": "R49", "x": 40.0, "y": -13.59, "r": 180, "w": 2.31, "h": 0.86, "m": null, "cat": "DNP(不焊)", "val": "0R/NC", "pkg": "R0603"},
+      {"d": "R50", "x": 40.0, "y": -15.11, "r": 180, "w": 2.31, "h": 0.86, "m": null, "cat": "DNP(不焊)", "val": "0R/NC", "pkg": "R0603"},
+      {"d": "R51", "x": 40.0, "y": 0.38, "r": 180, "w": 2.31, "h": 0.86, "m": null, "cat": "DNP(不焊)", "val": "0R/NC", "pkg": "R0603"},
+      {"d": "R52", "x": 40.0, "y": 3.43, "r": 180, "w": 2.31, "h": 0.86, "m": null, "cat": "DNP(不焊)", "val": "0R/NC", "pkg": "R0603"},
+      {"d": "R53", "x": 40.0, "y": 1.91, "r": 180, "w": 2.31, "h": 0.86, "m": null, "cat": "DNP(不焊)", "val": "0R/NC", "pkg": "R0603"},
+      {"d": "U4", "x": 52.45, "y": -16.89, "r": 270, "w": 4.4, "h": 7.0, "m": [49.85, -14.99], "cat": "核心IC", "val": "TJA1051T/3/1J", "pkg": "SOIC-8"},
+      {"d": "U5", "x": 23.11, "y": -9.91, "r": 45, "w": 10.0, "h": 10.0, "m": [23.26, -13.76], "cat": "核心IC", "val": "STM32G431C8T6", "pkg": "LQFP-48"},
+      {"d": "U8", "x": 40.0, "y": 2.29, "r": 270, "w": 4.4, "h": 7.0, "m": [37.41, 4.19], "cat": "核心IC", "val": "ADUM1201CRZ (建议平替: CA-IS3721HS / NSi8221)", "pkg": "SOIC-8"},
+      {"d": "U17", "x": 12.83, "y": -14.35, "r": 270, "w": 2.5, "h": 3.2, "m": [11.73, -13.4], "cat": "电源LDO", "val": "TCS2019-3.3 (或任意3.3V SOT-23-5 LDO)", "pkg": "SOT-23-5"},
+      {"d": "U20", "x": 58.75, "y": 12.6, "r": 90, "w": 9.49, "h": 7.44, "m": [61.48, 8.15], "cat": "核心IC", "val": "SP3232EN-L (RS232)", "pkg": "SOIC-16"},
+      {"d": "U22", "x": 18.67, "y": 13.84, "r": 270, "w": 2.5, "h": 3.2, "m": [17.57, 14.79], "cat": "电源LDO", "val": "TCS2019-3.3 (或任意3.3V SOT-23-5 LDO)", "pkg": "SOT-23-5"},
+      {"d": "U24", "x": 23.11, "y": 17.27, "r": 90, "w": 1.77, "h": 3.8, "m": [24.66, 16.51], "cat": "核心IC", "val": "TXS0102DCUR (1.8V/3.3V TTL转换)", "pkg": "VSON-8 (US8)"},
+      {"d": "U26", "x": 52.45, "y": -5.21, "r": 270, "w": 4.38, "h": 7.36, "m": [49.75, -3.3], "cat": "核心IC", "val": "SP485EEN-L/TR (RS485)", "pkg": "SOIC-8"},
+      {"d": "U27", "x": 23.11, "y": 6.86, "r": 270, "w": 9.45, "h": 7.49, "m": [20.24, 11.3], "cat": "核心IC", "val": "CH340C", "pkg": "SOP-16"},
+      {"d": "U32", "x": 56.13, "y": 4.19, "r": 180, "w": 2.93, "h": 1.72, "m": [57.2, 3.53], "cat": "逻辑门", "val": "MC74HC1G08DFT1GH (单路2输入与门)", "pkg": "SC-88A (SOT-353)"},
+      {"d": "U33", "x": 25.27, "y": 13.84, "r": 180, "w": 2.93, "h": 1.72, "m": [26.34, 13.18], "cat": "逻辑门", "val": "MC74HC1G08DFT1GH (单路2输入与门)", "pkg": "SC-88A (SOT-353)"},
+      {"d": "U35", "x": 40.0, "y": -14.35, "r": 270, "w": 4.4, "h": 7.0, "m": [37.41, -12.45], "cat": "核心IC", "val": "ADUM1201CRZ (建议平替: CA-IS3721HS / NSi8221)", "pkg": "SOIC-8"},
+      {"d": "U37", "x": 40.0, "y": 17.4, "r": 0, "w": 9.22, "h": 1.6, "m": [36.19, 17.4], "cat": "电源模块", "val": "B0505S-1W (5V转5V隔离电源)", "pkg": "SIP-4 直插"},
+      {"d": "U38", "x": 14.99, "y": -2.03, "r": 90, "w": 9.45, "h": 7.49, "m": [17.86, -6.48], "cat": "核心IC", "val": "SL2.1A (USB Hub)", "pkg": "SOP-16"},
+      {"d": "X3", "x": 31.37, "y": -10.11, "r": 90, "w": 3.6, "h": 2.95, "m": null, "cat": "可选(可不焊)", "val": "8MHz", "pkg": "SMD-3225-4P"}
+    ];
+
+    const NET_PINS = {"CAN_DP":[["R14","2",15.99,-9.14],["U5","34",18.87,-8.14]],"DP_IN1":[["R14","1",14.49,-9.14],["D13","2",12.94,-8.96],["U38","8",17.86,2.41]],"CAN_DM":[["R15","2",15.99,-10.67],["U5","33",19.23,-7.78]],"DN_IN1":[["R15","1",14.49,-10.67],["D13","1",12.94,-10.86],["U38","7",17.86,1.14]],"OSC_OUT":[["X3","1",32.24,-11.21],["C52","2",31.91,-13.16],["U5","6",25.94,-13.09]],"GND":[["X3","2",32.24,-9.01],["X3","4",30.49,-11.21],["C28","2",28.96,-18.1],["U17","2",11.73,-14.35],["U22","2",17.57,13.84],["C31","2",19.68,16.39],["R25","1",26.42,16.39],["C32","1",35.88,5.97],["U24","2",24.66,17.02],["U27","1",20.24,11.3],["C33","2",28.07,9.97],["C34","2",14.79,8.51],["U33","3",26.34,14.5],["C44","2",17.91,16.39],["C45","2",28.32,16.44],["C46","2",4.89,-9.53],["C47","2",8.76,-5.65],["C49","2",21.21,-18.1],["C50","2",25.02,-18.1],["LED8","1",2.38,12.44],["LED9","1",2.38,14.47],["D13","3",10.94,-9.91],["CN7","10",75.0,15.75],["U37","1",36.19,17.4],["J1","A1",6.48,3.35],["J1","B12",6.48,3.05],["J1","B1",6.48,-3.05],["J1","A12",6.48,-3.35],["J1","外壳1",1.52,-4.33],["J1","外壳2",5.72,-4.33],["J1","外壳3",5.72,4.33],["J1","外壳4",1.52,4.33],["R1","2",8.76,3.29],["R2","2",8.76,-3.29],["R51","2",39.25,0.38],["D14","3",14.49,5.59],["C51","2",31.91,-7.06],["C52","1",30.82,-13.16],["C53","2",10.46,-1.08],["C54","2",10.46,-4.0],["C55","2",10.46,-7.3],["U5","19",25.94,-6.72],["U5","23",24.53,-5.31],["U5","35",18.52,-8.49],["U5","47",21.7,-14.5],["U8","4",37.41,0.38],["U35","4",37.41,-16.26],["U38","16",12.11,-6.48],["U38","12",12.11,-1.4],["SWD","SWD-GND",19.05,-19.05]],"OSC_IN":[["X3","3",30.49,-9.01],["C51","1",30.82,-7.06],["U5","5",25.59,-13.44]],"VCC":[["R18","2",32.12,-16.64],["U17","5",13.93,-13.4],["R19","2",6.98,-12.45],["R20","2",6.98,-14.48],["C49","1",21.21,-16.7],["C50","1",25.02,-16.7],["U5","1",24.17,-14.86],["U5","20",25.59,-6.37],["U5","21",25.24,-6.02],["U5","24",24.17,-4.96],["U5","36",18.16,-8.85],["U5","48",22.05,-14.86],["U35","1",37.41,-12.45],["SWD","SWD-3V3",11.43,-19.05]],"NRST":[["R18","1",30.62,-16.64],["C28","1",28.96,-16.7],["U5","7",26.3,-12.73]],"5V":[["U17","1",11.73,-13.4],["U17","3",11.73,-15.3],["U22","1",17.57,14.79],["U22","3",17.57,12.89],["C32","2",37.28,5.97],["U24","7",21.56,17.02],["U27","16",25.99,11.3],["C33","1",28.07,11.37],["Q5","2",10.65,12.76],["Q6","2",10.65,15.94],["U33","5",24.21,13.18],["C46","1",6.29,-9.53],["C47","1",8.76,-7.05],["U37","2",38.73,17.4],["F1","2",6.4,-7.11],["R48","2",39.25,13.72],["C53","1",10.46,0.32],["U8","1",37.41,4.19],["U38","11",12.11,-0.13]],"$1N4215":[["R19","1",5.47,-12.45],["LED10","2",3.97,-12.44]],"$1N4218":[["R20","1",5.47,-14.48],["LED11","2",3.97,-14.47]],"$1N4267":[["U20","1",61.48,8.15],["C40","1",64.2,8.13]],"232_V+":[["U20","2",61.48,9.42],["C43","1",64.2,9.97]],"$1N4268":[["U20","3",61.48,10.69],["C40","2",65.6,8.13]],"$1N4265":[["U20","4",61.48,11.96],["C39","1",64.2,11.81]],"$1N4266":[["U20","5",61.48,13.23],["C39","2",65.6,11.81]],"232_V-":[["U20","6",61.48,14.5],["C42","1",64.2,13.65]],"$1N4273":[["U20","7",61.48,15.77],["R33","2",64.2,15.38]],"$1N4272":[["U20","8",61.48,17.04],["R32","2",64.2,17.02]],"A5V":[["U20","16",56.01,8.15],["U26","8",55.16,-3.3],["C35","1",53.27,-1.14],["C36","1",42.73,5.97],["C38","1",44.83,-12.38],["C41","1",53.47,8.19],["U32","5",55.07,3.53],["C48","2",53.28,-12.45],["R42","2",57.29,-7.11],["Q7","2",49.51,2.47],["U37","4",43.81,17.4],["R48","1",40.76,13.72],["U4","5",55.05,-18.8],["U4","3",49.85,-17.53],["U8","8",42.6,4.19],["U35","8",42.6,-12.45]],"AGND":[["U20","15",56.01,9.42],["U26","5",55.16,-7.11],["C35","2",54.68,-1.14],["C36","2",44.13,5.97],["C38","2",44.83,-10.98],["C41","2",53.47,9.59],["C42","2",65.6,13.65],["C43","2",65.6,9.97],["D1","1",63.02,4.06],["D2","1",63.15,-0.55],["U32","3",57.2,4.85],["R34","2",47.74,-1.14],["C48","1",51.88,-12.45],["R41","1",57.29,-3.3],["D3","1",63.02,-5.17],["D4","1",62.9,-9.79],["R44","1",56.63,-12.45],["D6","3",66.94,-13.97],["CN7","7",75.0,5.25],["U37","3",41.27,17.4],["R51","1",40.76,0.38],["U4","2",49.85,-16.26],["U8","5",42.6,0.38],["U35","5",42.6,-16.26]],"A_TX":[["U20","10",56.01,15.77],["U26","4",49.75,-7.11],["R35","2",51.17,-1.14],["R53","1",40.76,1.91],["U8","6",42.6,1.65]],"OR_232":[["U20","9",56.01,17.04],["U32","1",57.2,3.53]],"3.3V":[["U22","5",19.77,14.79],["C31","1",19.68,17.79],["R25","2",26.42,17.9],["U24","3",24.66,17.53],["U24","6",21.56,17.53],["C44","1",17.91,17.79],["C45","1",28.32,17.85]],"CC_RX":[["U24","1",24.66,16.51],["U33","2",26.34,13.84]],"TTL_RX":[["U24","4",24.66,18.03],["CN7","8",75.0,8.75]],"TTL_TX":[["U24","5",21.56,18.03],["CN7","9",75.0,12.25]],"CH340C_TX":[["U24","8",21.56,16.51],["U27","2",20.24,10.03],["R31","1",13.71,13.97],["R53","2",39.25,1.91],["U8","3",37.41,1.65]],"OR_485":[["U26","1",49.75,-3.3],["U32","2",57.2,4.19]],"$1N4293":[["U26","2",49.75,-4.57],["U26","3",49.75,-5.84],["R34","1",46.24,-1.14],["Q7","3",47.51,1.52]],"$1N4299":[["U26","7",55.16,-4.57],["R38","2",57.29,-4.57]],"$1N4300":[["U26","6",55.16,-5.84],["R39","2",57.29,-5.84]],"CH340C_RX":[["U27","3",20.24,8.76],["R29","1",13.71,10.79],["U33","4",24.21,14.5]],"$1N4239":[["U27","4",20.24,7.49],["C34","1",16.19,8.51]],"DP_IN2":[["U27","5",20.24,6.22],["D14","2",16.49,6.54],["U38","6",17.86,-0.13]],"DN_IN2":[["U27","6",20.24,4.95],["D14","1",16.49,4.64],["U38","5",17.86,-1.4]],"$1N4243":[["Q5","1",10.65,10.86],["R29","2",12.2,10.79]],"$1N4242":[["Q5","3",8.65,11.81],["R28","1",6.98,12.45]],"$1N4244":[["R28","2",5.47,12.45],["LED8","2",3.97,12.45]],"$1N4253":[["Q6","1",10.65,14.04],["R31","2",12.2,13.97]],"$1N4252":[["Q6","3",8.65,14.99],["R30","1",6.98,14.48]],"$1N4248":[["R30","2",5.47,14.48],["LED9","2",3.97,14.48]],"232_TX":[["D1","2",67.78,4.06],["R33","1",65.71,15.38],["CN7","6",75.0,1.75]],"232_RX":[["D2","2",67.91,-0.55],["R32","1",65.71,17.02],["CN7","5",75.0,-1.75]],"A_RX":[["U32","4",55.07,4.85],["R52","1",40.76,3.43],["U8","7",42.6,2.92]],"ADUM_RX":[["U33","1",26.34,13.18],["R52","2",39.25,3.43],["U8","2",37.41,2.92]],"$1N4295":[["R35","1",49.67,-1.14],["Q7","1",49.51,0.57]],"$1N4306":[["R38","1",58.79,-4.57],["R40","1",60.45,-4.45],["R41","2",58.79,-3.3],["D3","2",67.78,-5.17],["F2","1",70.99,-3.25]],"$1N4307":[["R39","1",58.79,-5.84],["R40","2",60.45,-5.96],["R42","1",58.79,-7.11],["D4","2",67.66,-9.79],["F3","1",70.99,-10.84]],"STB":[["R44","2",55.13,-12.45],["U4","8",55.05,-14.99]],"CANH":[["R45","2",71.12,-13.22],["D6","2",68.94,-13.02],["CN7","2",75.0,-12.25],["U4","7",55.05,-16.26]],"CANL":[["R45","1",71.12,-14.72],["D6","1",68.94,-14.92],["CN7","1",75.0,-15.75],["U4","6",55.05,-17.53]],"CANTXLED":[["LED10","1",2.38,-12.45],["U5","8",26.65,-12.38]],"CANRXLED":[["LED11","1",2.38,-14.48],["U5","39",18.87,-11.67]],"485A":[["CN7","3",75.0,-8.75],["F3","2",70.99,-7.95]],"485B":[["CN7","4",75.0,-5.25],["F2","2",70.99,-6.14]],"$1N6820":[["J1","A5",6.48,1.25],["R1","1",8.76,1.79]],"USB_HOST_DM":[["J1","B7",6.48,0.75],["J1","A7",6.48,-0.25],["U38","9",12.11,2.41]],"USB_HOST_DP":[["J1","A6",6.48,0.25],["J1","B6",6.48,-0.75],["U38","10",12.11,1.14]],"$1N6822":[["J1","B5",6.48,-1.75],["R2","1",8.76,-1.79]],"VBUS":[["J1","A4",6.48,2.55],["J1","B9",6.48,2.25],["J1","B4",6.48,-2.25],["J1","A9",6.48,-2.55],["F1","1",3.51,-7.11]],"CAN_RX":[["R49","2",39.25,-13.59],["U5","45",20.99,-13.79],["U35","2",37.41,-13.72]],"B_RX":[["R49","1",40.76,-13.59],["U4","4",49.85,-18.8],["U35","7",42.6,-13.72]],"CAN_TX":[["R50","2",39.25,-15.11],["U5","46",21.35,-14.15],["U35","3",37.41,-14.99]],"B_TX":[["R50","1",40.76,-15.11],["U4","1",49.85,-14.99],["U35","6",42.6,-14.99]],"HUB_3V3":[["C54","1",10.46,-2.6],["U38","13",12.11,-2.67]],"HUB_1V8":[["C55","1",10.46,-5.9],["U38","14",12.11,-3.94]],"SWDIO":[["U5","37",18.16,-10.97],["SWD","SWD-DIO",13.97,-19.05]],"SWCLK":[["U5","38",18.52,-11.32],["SWD","SWD-CLK",16.51,-19.05]]};
+
+    const POWER_NETS = new Set(['GND', 'AGND', '5V', 'A5V', 'VCC', '3.3V', 'VBUS']);
+    const POWER_COLORS = {
+      '5V': '#ef4444',
+      'VBUS': '#f43f5e',
+      'A5V': '#fb7185',
+      'VCC': '#f97316',
+      '3.3V': '#fb923c',
+      'GND': '#94a3b8',
+      'AGND': '#cbd5e1'
+    };
+    const SIGNAL_PALETTE = ['#38bdf8', '#facc15', '#f472b6', '#4ade80', '#c084fc', '#2dd4bf', '#a3e635', '#60a5fa', '#fbbf24', '#e879f9'];
+
+    const STEP_DEFS = [
+      { id: 'all', label: '全部 (88)' },
+      { id: 'step1', label: '① 密脚难点 (5)' },
+      { id: 'step2', label: '② 其余贴片IC (9)' },
+      { id: 'step3', label: '③ 极性/防护/LED (14)' },
+      { id: 'step4', label: '④ 0603阻容/保险丝 (49)' },
+      { id: 'step5', label: '⑤ 直插大件 (2)' },
+      { id: 'dnp_opt', label: '⛔ DNP禁焊 & 可选 (9)' }
+    ];
+
+    const STEP1_SET = new Set(['J1', 'U5', 'U24', 'U32', 'U33']);
+    const STEP2_SET = new Set(['U38', 'U27', 'U20', 'U8', 'U35', 'U26', 'U4', 'U17', 'U22']);
+    const STEP3_SET = new Set(['D1', 'D2', 'D3', 'D4', 'LED8', 'LED9', 'LED10', 'LED11', 'Q5', 'Q6', 'Q7', 'D6', 'D13', 'D14']);
+    const STEP5_SET = new Set(['U37', 'CN7']);
+    const DNP_SET = new Set(['R48', 'R49', 'R50', 'R51', 'R52', 'R53']);
+    const OPT_SET = new Set(['X3', 'C51', 'C52']);
+    const MOUNT_SET = new Set(['K1', 'K2', 'K3', 'K4']);
+
+    function getStepId(d) {
+      if (MOUNT_SET.has(d)) return 'mount';
+      if (STEP1_SET.has(d)) return 'step1';
+      if (STEP2_SET.has(d)) return 'step2';
+      if (STEP3_SET.has(d)) return 'step3';
+      if (STEP5_SET.has(d)) return 'step5';
+      if (DNP_SET.has(d) || OPT_SET.has(d)) return 'dnp_opt';
+      return 'step4';
+    }
+
+    function getBomGroupKey(c) {
+      const d = c.d;
+      if (DNP_SET.has(d)) return 'DNP: 0R/NC (隔离版严禁焊接)';
+      if (d === 'X3') return '可选: 8MHz 无源晶振 (可不焊)';
+      if (d === 'C51' || d === 'C52') return '可选: 22pF 0402 (可不焊)';
+      if (d === 'U5') return 'STM32G431CBT6 / C8T6 (LQFP-48)';
+      if (d === 'U8' || d === 'U35') return 'CA-IS3721HS / NSi8221 / ADUM1201 (SOIC-8)';
+      if (d === 'U17' || d === 'U22') return '3.3V LDO ME6211/RT9013/TCS2019 (SOT-23-5)';
+      if (d === 'U32' || d === 'U33') return '74HC1G08GW / SN74LVC1G08 (SOT-353)';
+      if (d === 'U4') return 'TJA1051T/3/1J (SOIC-8 必须带/3)';
+      if (d === 'U20') return 'SP3232EEN / MAX3232ESE (窄体 SOIC-16)';
+      if (d === 'U24') return 'TXS0102DCUR (US8/VSSOP-8)';
+      if (d === 'U26') return 'SP485EEN-L/TR (SOIC-8)';
+      if (d === 'U27') return 'CH340C (SOP-16)';
+      if (d === 'U38') return 'SL2.1A (SOP-16)';
+      if (d === 'U37') return 'B0505S-1W (SIP-4 直插)';
+      if (d === 'CN7') return '3.5mm 10P 插拔接线端子 (直针)';
+      if (d === 'J1') return '16P Type-C 母座 (TYPE-C-31-M-12)';
+      if (['D1', 'D2', 'D3', 'D4'].includes(d)) return 'SMBJ36A TVS 二极管 (SMB)';
+      if (d === 'D6') return 'PESD1CAN (SOT-23-3)';
+      if (d === 'D13' || d === 'D14') return 'ESDSLC5V0T2-TP (SOT-23-3)';
+      if (['LED8', 'LED9', 'LED10', 'LED11'].includes(d)) return '0603 发光二极管';
+      if (['Q5', 'Q6', 'Q7'].includes(d)) return 'PNP 三极管 S8550 (SOT-23)';
+      if (['F1', 'F2', 'F3'].includes(d)) return '自恢复保险丝 0.5A 30V (1206)';
+      if (c.cat === '电容') return c.val.includes('10uF') ? '10uF 0603 电容 (106)' : '100nF 0603 电容 (104)';
+      if (c.cat === '电阻') {
+        if (c.val.startsWith('10K')) return '10K 0603 电阻';
+        if (c.val === '1K') return '1K 0603 电阻';
+        if (c.val === '22R') return '22R 0603 电阻';
+        if (c.val === '5.1K') return '5.1K 0603 电阻';
+        if (c.val === '4.7K') return '4.7K 0603 电阻';
+        if (c.val === '100R') return '100R 0603 电阻';
+        if (c.val === '2.2K') return '2.2K 0603 电阻';
+        if (c.val === '120R') return '120R 0603 电阻 (CAN终端·按需)';
+      }
+      return c.val || d;
+    }
+
+    function getOrientationAndTip(c) {
+      const d = c.d;
+      if (d === 'U5') return {
+        orient: '45° 菱形斜放，芯片正面 1 脚小圆点朝正下方（6 点钟尖角），Pin 1 在底角偏右、Pin 48 在底角偏左。',
+        tip: '0.5mm 密脚 LQFP-48：先点焊对角两脚定位并对齐四边 48 脚，四边涂足助焊剂用刀头拖焊。'
+      };
+      if (d === 'J1') return {
+        orient: 'USB-C 插口朝正左与板边齐平，16 根贴片信号脚朝右伸向板内，4 个金属外壳脚插入通孔。',
+        tip: '先插入定位柱并只点焊背面 1 个外壳脚固定；正面 16 脚涂助焊剂用刀头轻拖，确认无连锡后再把背面 4 个外壳脚灌满锡，焊脚剪短至 < 2.0mm。'
+      };
+      if (d === 'U24') return {
+        orient: '竖放（左右各 4 脚），1 脚圆点在右下角（Pin 1–4 在右侧由下往上，Pin 5–8 在左侧由上往下）。',
+        tip: 'TXS0102DCUR 为 2.0×2.3mm 极小 US8 封装（无底部散热焊盘）：优先热风枪/加热台+锡膏；手焊先给焊盘上薄锡涂助焊剂，镊子压稳逐脚拖焊。'
+      };
+      if (d === 'U32' || d === 'U33') return {
+        orient: '3 脚在右、2 脚在左（与 LDO 朝向相反）；1 脚在右下角，5 脚（电源）在左下角。',
+        tip: 'SC-88A (SOT-353) 比普通 SOT-23-5 小一圈（0.65mm 脚距），对准 1 脚定位后逐脚轻点。'
+      };
+      if (d === 'U38') return {
+        orient: '竖放，1 脚圆点在右下角，Pin 16（GND）在左下角。',
+        tip: 'SL2.1A (SOP-16)，1.27mm 脚距较宽松，拖焊或逐脚焊接均可。'
+      };
+      if (d === 'U27') return {
+        orient: '竖放，1 脚圆点在左上角（Pin 1=GND），Pin 16（5V）在右上角。',
+        tip: 'CH340C 内置晶振，SOP-16 正常焊接即可，焊好后免刷固件直接识别串口。'
+      };
+      if (d === 'U20') return {
+        orient: '竖放，1 脚圆点在右下角，Pin 16（A5V）在左下角。',
+        tip: '必须使用窄体 3.9mm SOIC-16（SP3232EEN / MAX3232ESE），切勿误焊宽体。'
+      };
+      if (d === 'U8' || d === 'U35') return {
+        orient: '跨接中轴隔离带竖放，1 脚圆点在左上角；左侧 1–4 脚为非隔离侧，右侧 5–8 脚为隔离侧。',
+        tip: '必须为 1+1 双向（CA-IS3721HS / NSi8221 / ADUM1201CRZ）。注意：芯片正下方压着严禁焊接的 R49–R53 焊盘，切勿让多余锡珠流入底部造成隔离短路！'
+      };
+      if (d === 'U26') return {
+        orient: '竖放，1 脚圆点在左上角；右侧 Pin 8=A5V 在上，Pin 5=AGND 在下。',
+        tip: 'SP485EEN-L/TR (SOIC-8)，正常贴片焊接即可。'
+      };
+      if (d === 'U4') return {
+        orient: '竖放，1 脚圆点在左上角；右侧 Pin 8=STB 在上，Pin 5=A5V 在下。',
+        tip: '必须使用带 /3 后缀的 TJA1051T/3/1J（支持 3.3V/5V VIO）。'
+      };
+      if (d === 'U17' || d === 'U22') return {
+        orient: '3 脚在左、2 脚在右；1 脚（VIN）在左上角，5 脚（3.3V 输出）在右上角。',
+        tip: '标准脚位 3.3V SOT-23-5 LDO（1=VIN, 2=GND, 3=EN, 5=VOUT），上电后可在 5 脚测得 3.3V。'
+      };
+      if (d === 'U37') return {
+        orient: 'SIP-4 横排跨隔离带，1 脚圆点在最左侧（左→右：1=GND, 2=5V, 3=AGND, 4=A5V）；印字正面朝下，厚壳体朝向板顶边。',
+        tip: 'B0505S-1W 高约 10.2mm，外壳顶面净空 11.2mm：务必完全压紧贴平 PCB 顶面再焊，底面焊脚剪短至 < 2.0mm。插反必烧！'
+      };
+      if (d === 'CN7') return {
+        orient: '右边缘纵排 10 孔直插，从下往上依次为 1:CANL → 2:CANH → 3:485A → 4:485B → 5:232_RX → 6:232_TX → 7:AGND → 8:TTL_RX → 9:TTL_TX → 10:GND。',
+        tip: '焊前先插上绿色插头确认插头朝板外（右侧）出线且与顶盖开窗居中对齐，只点焊两端 2 脚调平后再满焊其余引脚，底面焊脚剪至 < 2.0mm。'
+      };
+      if (['D1', 'D2', 'D3', 'D4'].includes(d)) return {
+        orient: '全部横向放置，色环端（阴极 K）全部朝正右（面向 CN7 端子），无色环端（阳极 A）朝左接 AGND。',
+        tip: (d === 'D1' || d === 'D2')
+          ? 'D1/D2 接在 RS232 线上，若焊单向 SMBJ36A 会把 RS232 负压钳在 -0.7V；若手里有双向 SMBJ36CA 可直接替换且不分正反。'
+          : 'SMB 封装焊盘较大，先在一端焊盘点锡固定，再补焊另一端，确保色环朝右。'
+      };
+      if (['LED8', 'LED9', 'LED10', 'LED11'].includes(d)) return {
+        orient: '全部横向位于板左侧边缘，负极/阴极 K（背面绿点或绿色箭头尖端）全部朝左（靠板边），正极 A 朝右（靠板内）。',
+        tip: 'LED8/LED9 为 UART 指示灯，LED10/LED11 为 CAN 收发指示灯。焊前可用万用表二极管档点亮核对正负极。'
+      };
+      if (['Q5', 'Q6', 'Q7'].includes(d)) return {
+        orient: 'SOT-23-3 封装防呆：单脚朝左、双脚朝右。',
+        tip: 'S8550 PNP 三极管（丝印常见 2TY）。注意它和 D6/D13/D14 外观完全相同，拆袋一个焊一个，切勿混料！'
+      };
+      if (d === 'D6') return {
+        orient: 'SOT-23-3 封装防呆：单脚朝左（接 AGND）、双脚朝右（接 CANH/CANL）。',
+        tip: 'PESD1CAN CAN 总线 ESD 保护器，外观与 S8550、ESDSLC5V0T2 相同，注意核对器件丝印。'
+      };
+      if (d === 'D13' || d === 'D14') return {
+        orient: 'SOT-23-3 封装防呆：单脚朝左（接 GND）、双脚朝右（接 USB D+/D-）。',
+        tip: 'ESDSLC5V0T2-TP USB ESD 保护管，注意核对器件丝印，避免与 Q5–Q7 / D6 混焊。'
+      };
+      if (DNP_SET.has(d)) return {
+        orient: '⛔ DNP（Do Not Populate）预留旁路短接位，无方向，做隔离版绝对禁止焊接！',
+        tip: d === 'R48'
+          ? 'R48 位于 U37 下方，一旦焊接会直接短接 5V 与 A5V，破坏电源隔离！'
+          : '该电阻位直接压在数字隔离器（U8/U35）肚子底下，一旦焊接或漏锡会直接击穿隔离！'
+      };
+      if (OPT_SET.has(d)) return {
+        orient: d === 'X3' ? '可选外部 8MHz 无源晶振（3225 4P），按电路默认可不焊。' : '可选晶振起振电容（22pF 0402），按电路默认可不焊。',
+        tip: 'CANable 2.0 固件默认使用 STM32G431 内部 HSI/HSI48 时钟，不焊 X3/C51/C52 也可稳定识别 USB 并收发 CAN-FD。'
+      };
+      if (d === 'R45') return {
+        orient: '无极性 0603 电阻（120Ω CAN 终端电阻）。',
+        tip: '按需焊接：桌面两节点直连测试时焊上；接入已有双端 120Ω 终端的总线时可不焊或改接外置跳线。'
+      };
+      if (d === 'R1' || d === 'R2') return {
+        orient: '无极性 0603 电阻（5.1K CC 下拉电阻）。',
+        tip: 'Type-C CC1/CC2 识别必需，务必焊上，否则使用双头 Type-C (C-to-C) 线无法供电！'
+      };
+      if (['F1', 'F2', 'F3'].includes(d)) return {
+        orient: '无极性 1206 自恢复保险丝（0.5A 30V）。',
+        tip: 'F1 在 USB 5V 入口，F2/F3 在 RS485 A/B 出口，体积较大很好焊。'
+      };
+      return {
+        orient: `无极性 ${c.pkg} 贴片元件，两侧焊盘对称，无需区分正反。`,
+        tip: `规格：${c.val}。建议按同阻值/同容值成批拾取焊接，先在单侧焊盘上锡固定一端，再补焊另一端。`
+      };
+    }
+
+    const ALL_ITEMS = RAW_COMPONENTS.map(c => ({
+      ...c,
+      step: getStepId(c.d),
+      group: getBomGroupKey(c),
+      info: getOrientationAndTip(c)
+    }));
+
+    const REQUIRED_ITEMS = ALL_ITEMS.filter(c => !MOUNT_SET.has(c.d) && !DNP_SET.has(c.d) && !OPT_SET.has(c.d));
+    const LEGACY_STORAGE_KEY = 'canable_canfd_soldered_v1';
+    const STORAGE_KEY_V2 = 'canable_canfd_state_v2';
+    const IS_HTTP_MODE = location.protocol === 'http:' || location.protocol === 'https:';
+
+    function makeDefaultState() {
+      return {
+        version: 1,
+        activeBoard: 'board-1',
+        boards: {
+          'board-1': { name: '第 1 块板', soldered: [], updatedAt: '' }
+        },
+        history: []
+      };
+    }
+
+    function normalizeState(raw) {
+      const base = makeDefaultState();
+      if (!raw || typeof raw !== 'object') return base;
+      const boards = {};
+      if (raw.boards && typeof raw.boards === 'object') {
+        for (const [bid, bval] of Object.entries(raw.boards)) {
+          if (!bval || typeof bval !== 'object') continue;
+          boards[bid] = {
+            name: typeof bval.name === 'string' && bval.name.trim() ? bval.name.trim() : bid,
+            soldered: Array.isArray(bval.soldered) ? [...new Set(bval.soldered.filter(x => typeof x === 'string'))] : [],
+            updatedAt: typeof bval.updatedAt === 'string' ? bval.updatedAt : ''
+          };
+        }
+      }
+      if (!Object.keys(boards).length) {
+        boards['board-1'] = base.boards['board-1'];
+      }
+      const activeBoard = (typeof raw.activeBoard === 'string' && boards[raw.activeBoard])
+        ? raw.activeBoard
+        : Object.keys(boards)[0];
+      const history = Array.isArray(raw.history) ? raw.history.slice(0, 500) : [];
+      return { version: 1, activeBoard, boards, history };
+    }
+
+    function readLegacySoldered() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY) || '[]');
+        return Array.isArray(arr) ? [...new Set(arr.filter(x => typeof x === 'string'))] : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function loadLocalFallbackState() {
+      try {
+        const rawV2 = localStorage.getItem(STORAGE_KEY_V2);
+        if (rawV2) {
+          return normalizeState(JSON.parse(rawV2));
+        }
+      } catch {}
+      const st = makeDefaultState();
+      const legacy = readLegacySoldered();
+      if (legacy.length) {
+        st.boards['board-1'].soldered = legacy;
+        st.boards['board-1'].updatedAt = nowTimestamp();
+      }
+      return st;
+    }
+
+    function nowTimestamp() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    let appState = loadLocalFallbackState();
+    let solderedSet = new Set(appState.boards[appState.activeBoard].soldered);
+
+    function setSyncBadge(mode, text) {
+      const el = document.getElementById('syncStatus');
+      if (!el) return;
+      el.className = 'sync-badge' + (mode ? ' ' + mode : '');
+      el.textContent = text;
+    }
+
+    function saveLocalMirror() {
+      try {
+        const curBoard = appState.boards[appState.activeBoard];
+        curBoard.soldered = [...solderedSet];
+        localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(appState));
+        localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(curBoard.soldered));
+      } catch {}
+    }
+
+    let saveQueue = Promise.resolve();
+    function persistStateToServer() {
+      saveLocalMirror();
+      if (!IS_HTTP_MODE) {
+        setSyncBadge('', '● 仅本地存储');
+        return;
+      }
+      setSyncBadge('sync-pending', '● 同步中...');
+      const payload = JSON.stringify(appState);
+      saveQueue = saveQueue.then(async () => {
+        try {
+          const resp = await fetch('/api/progress', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: payload
+          });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          setSyncBadge('sync-ok', '● 服务端已落盘');
+        } catch (err) {
+          setSyncBadge('sync-err', '● 同步失败（已暂存本地）');
+        }
+      });
+    }
+
+    function syncActiveBoardSet() {
+      const b = appState.boards[appState.activeBoard];
+      solderedSet = new Set(b ? b.soldered : []);
+    }
+
+    function pushHistory(action, des) {
+      const b = appState.boards[appState.activeBoard];
+      const ts = nowTimestamp();
+      b.updatedAt = ts;
+      b.soldered = [...solderedSet];
+      appState.history.unshift({
+        ts,
+        boardId: appState.activeBoard,
+        boardName: b.name,
+        action,
+        des: des || ''
+      });
+      if (appState.history.length > 500) {
+        appState.history = appState.history.slice(0, 500);
+      }
+    }
+
+    function renderBoardSelect() {
+      const sel = document.getElementById('boardSelect');
+      if (!sel) return;
+      sel.innerHTML = '';
+      for (const [bid, b] of Object.entries(appState.boards)) {
+        const opt = document.createElement('option');
+        opt.value = bid;
+        const doneN = (b.soldered || []).filter(d => REQUIRED_ITEMS.some(r => r.d === d)).length;
+        opt.textContent = `${b.name} (${doneN}/${REQUIRED_ITEMS.length})`;
+        if (bid === appState.activeBoard) opt.selected = true;
+        sel.appendChild(opt);
+      }
+    }
+
+    function renderHistoryList() {
+      const list = document.getElementById('historyList');
+      const countEl = document.getElementById('historyCount');
+      if (!list || !countEl) return;
+      const total = appState.history.length;
+      countEl.textContent = `共 ${total} 条记录（服务端落盘保存）`;
+      if (!total) {
+        list.innerHTML = '<div class="empty-msg">暂无焊接记录，点击元件并“标记为已焊”后会自动保存到服务器硬盘</div>';
+        return;
+      }
+      list.innerHTML = '';
+      appState.history.slice(0, 30).forEach(entry => {
+        const row = document.createElement('div');
+        row.className = 'history-item';
+
+        const left = document.createElement('div');
+        left.className = 'history-left';
+
+        const timeSpan = document.createElement('span');
+        timeSpan.className = 'history-time mono';
+        timeSpan.textContent = entry.ts || '';
+
+        const boardSpan = document.createElement('span');
+        boardSpan.className = 'history-board';
+        boardSpan.textContent = entry.boardName || entry.boardId || '第 1 块板';
+
+        const tagSpan = document.createElement('span');
+        const act = entry.action || '已焊';
+        tagSpan.className = 'history-tag ' + (
+          act === '撤销' ? 'tag-undo' :
+          act === '清空' ? 'tag-clear' :
+          act === '新建板' ? 'tag-board' : 'tag-done'
+        );
+        tagSpan.textContent = act;
+
+        left.appendChild(timeSpan);
+        left.appendChild(boardSpan);
+        left.appendChild(tagSpan);
+
+        if (entry.des) {
+          const desBtn = document.createElement('button');
+          desBtn.type = 'button';
+          desBtn.className = 'history-des mono';
+          desBtn.textContent = entry.des;
+          desBtn.addEventListener('click', () => selectComponent(entry.des));
+          left.appendChild(desBtn);
+        }
+
+        row.appendChild(left);
+        list.appendChild(row);
+      });
+    }
+
+    function renderAllUI() {
+      renderBoardSelect();
+      updateProgressUI();
+      renderInspector();
+      renderConnPanel();
+      renderBoard();
+      renderBomList();
+      renderHistoryList();
+    }
+
+    async function loadFromServerOnStartup() {
+      if (!IS_HTTP_MODE) {
+        setSyncBadge('', '● 仅本地存储');
+        return;
+      }
+      setSyncBadge('sync-pending', '● 正在读取服务端进度...');
+      try {
+        const resp = await fetch('/api/progress', { cache: 'no-store' });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const serverRaw = await resp.json();
+        const serverState = normalizeState(serverRaw);
+        const serverEmpty = (serverState.boards['board-1'] ? serverState.boards['board-1'].soldered.length === 0 : true)
+          && serverState.history.length === 0
+          && Object.keys(serverState.boards).length <= 1;
+        const localLegacy = readLegacySoldered();
+        const localV2Soldered = appState.boards[appState.activeBoard] ? appState.boards[appState.activeBoard].soldered : [];
+        const localSeed = localV2Soldered.length ? localV2Soldered : localLegacy;
+
+        if (serverEmpty && localSeed.length > 0) {
+          appState = normalizeState(appState);
+          if (appState.history.length === 0) {
+            appState.history.unshift({
+              ts: nowTimestamp(),
+              boardId: appState.activeBoard,
+              boardName: appState.boards[appState.activeBoard].name,
+              action: '已焊',
+              des: localSeed.join(', ')
+            });
+          }
+          syncActiveBoardSet();
+          renderAllUI();
+          persistStateToServer();
+        } else {
+          appState = serverState;
+          syncActiveBoardSet();
+          saveLocalMirror();
+          renderAllUI();
+          setSyncBadge('sync-ok', '● 服务端已落盘');
+        }
+      } catch (err) {
+        setSyncBadge('sync-err', '● 服务端离线（仅本地）');
+      }
+    }
+
+    let activeStep = 'all';
+    let selectedDes = 'U5';
+    let highlightedGroup = null;
+    let searchQuery = '';
+    let showAllLabels = false;
+    let currentZoom = 1;
+    let showConnLines = true;
+    let showPowerLines = false;
+    let focusedNet = null;
+
+    const sx = x => x * 10;
+    const sy = y => (24.75 - y) * 10;
+
+    function getNetsForComponent(des) {
+      const list = [];
+      for (const [net, pins] of Object.entries(NET_PINS)) {
+        const srcPins = pins.filter(p => p[0] === des);
+        if (!srcPins.length) continue;
+        const peerPins = pins.filter(p => p[0] !== des);
+        const isPower = POWER_NETS.has(net);
+        const peerCompsCount = new Set(peerPins.map(p => p[0])).size;
+        list.push({ net, isPower, srcPins, peerPins, peerCompsCount, color: '' });
+      }
+      list.sort((a, b) => {
+        if (a.isPower !== b.isPower) return a.isPower ? 1 : -1;
+        return a.peerPins.length - b.peerPins.length || a.net.localeCompare(b.net);
+      });
+      let sigIdx = 0;
+      list.forEach(item => {
+        if (item.isPower) {
+          item.color = POWER_COLORS[item.net] || '#94a3b8';
+        } else {
+          item.color = SIGNAL_PALETTE[sigIdx % SIGNAL_PALETTE.length];
+          sigIdx++;
+        }
+      });
+      return list;
+    }
+
+    function getDrawnNetsForComponent(des) {
+      if (!showConnLines) return [];
+      const allNets = getNetsForComponent(des);
+      if (focusedNet) {
+        return allNets.filter(n => n.net === focusedNet);
+      }
+      if (showPowerLines) return allNets;
+      const sigNets = allNets.filter(n => !n.isPower);
+      if (sigNets.length > 0) return sigNets;
+      const nonGndPower = allNets.filter(n => n.net !== 'GND' && n.net !== 'AGND');
+      if (nonGndPower.length > 0) return nonGndPower;
+      const totalPeers = allNets.reduce((acc, n) => acc + n.peerPins.length, 0);
+      return totalPeers <= 20 ? allNets : [];
+    }
+
+    function renderConnections() {
+      const layer = document.getElementById('layerConnections');
+      if (!layer) return;
+      layer.innerHTML = '';
+      const drawnNets = getDrawnNetsForComponent(selectedDes);
+      if (!drawnNets.length) return;
+
+      drawnNets.forEach((n, netIdx) => {
+        const showPinLabels = Boolean(focusedNet) || n.peerPins.length <= 8;
+        n.peerPins.forEach((peer, pIdx) => {
+          const [pDes, pPin, pxmm, pymm] = peer;
+          let bestSrc = n.srcPins[0];
+          let bestDist = Infinity;
+          n.srcPins.forEach(src => {
+            const dx = pxmm - src[2];
+            const dy = pymm - src[3];
+            const d2 = dx * dx + dy * dy;
+            if (d2 < bestDist) {
+              bestDist = d2;
+              bestSrc = src;
+            }
+          });
+          const x1 = sx(bestSrc[2]), y1 = sy(bestSrc[3]);
+          const x2 = sx(pxmm), y2 = sy(pymm);
+          const dx = x2 - x1, dy = y2 - y1;
+          const dist = Math.hypot(dx, dy) || 1;
+          const sign = ((netIdx + pIdx) % 2 === 0) ? 1 : -1;
+          const bend = Math.min(34, dist * 0.14) * sign;
+          const cx = (x1 + x2) / 2 - (dy / dist) * bend;
+          const cy = (y1 + y2) / 2 + (dx / dist) * bend;
+          const dPath = `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+
+          layer.appendChild(createSvgEl('path', {
+            d: dPath, fill: 'none', stroke: '#020617', 'stroke-width': 4.5, 'stroke-opacity': 0.65,
+            'stroke-linecap': 'round', 'pointer-events': 'none'
+          }));
+          const lineAttrs = {
+            d: dPath, fill: 'none', stroke: n.color, 'stroke-width': 2.2,
+            'stroke-linecap': 'round', 'pointer-events': 'none'
+          };
+          if (n.isPower) lineAttrs['stroke-dasharray'] = '6,3';
+          layer.appendChild(createSvgEl('path', lineAttrs));
+
+          const dot = createSvgEl('circle', {
+            cx: x2, cy: y2, r: 4.2, fill: n.color, stroke: '#ffffff', 'stroke-width': 1.2,
+            style: pDes !== 'SWD' ? 'cursor: pointer;' : ''
+          });
+          if (pDes !== 'SWD') {
+            dot.addEventListener('click', (e) => {
+              e.stopPropagation();
+              selectComponent(pDes);
+            });
+          }
+          layer.appendChild(dot);
+
+          if (showPinLabels) {
+            const lbl = createSvgEl('text', {
+              x: x2 + (x2 >= x1 ? 7 : -7),
+              y: y2 - 5,
+              fill: n.color,
+              'font-size': 12,
+              'font-weight': '700',
+              'font-family': 'monospace',
+              'text-anchor': x2 >= x1 ? 'start' : 'end',
+              stroke: '#020617',
+              'stroke-width': 3,
+              'paint-order': 'stroke',
+              'pointer-events': 'none'
+            });
+            lbl.textContent = pDes === 'SWD' ? pPin : `${pDes}.${pPin}`;
+            layer.appendChild(lbl);
+          }
+        });
+
+        n.srcPins.forEach(src => {
+          layer.appendChild(createSvgEl('circle', {
+            cx: sx(src[2]), cy: sy(src[3]), r: 4.8,
+            fill: n.color, stroke: '#ffffff', 'stroke-width': 1.4,
+            'pointer-events': 'none'
+          }));
+        });
+      });
+    }
+
+    function renderConnPanel() {
+      const card = document.getElementById('connCard');
+      if (!card) return;
+      const nets = getNetsForComponent(selectedDes);
+      const drawnSet = new Set(getDrawnNetsForComponent(selectedDes).map(n => n.net));
+      const sigCount = nets.filter(n => !n.isPower).length;
+      const pwrCount = nets.length - sigCount;
+      const uniquePeers = new Set();
+      let totalPeerPins = 0;
+      nets.forEach(n => {
+        totalPeerPins += n.peerPins.length;
+        n.peerPins.forEach(p => uniquePeers.add(p[0]));
+      });
+
+      document.getElementById('connSummary').textContent =
+        `共 ${nets.length} 条网络 · 连通 ${uniquePeers.size} 个其他元件（${totalPeerPins} 个引脚）｜信号 ${sigCount} / 电源地 ${pwrCount}`;
+
+      const resetBtn = document.getElementById('btnResetFocusNet');
+      if (resetBtn) resetBtn.style.display = focusedNet ? 'inline-block' : 'none';
+
+      const list = document.getElementById('connList');
+      list.innerHTML = '';
+      if (!nets.length) {
+        list.innerHTML = '<div class="empty-msg">该对象无网络连通信息（如安装孔）</div>';
+        return;
+      }
+
+      nets.forEach(n => {
+        const isFocused = focusedNet === n.net;
+        const isDrawn = drawnSet.has(n.net);
+        const row = document.createElement('div');
+        row.className = 'conn-row' + (isFocused ? ' focused' : '');
+        row.style.opacity = (focusedNet && !isFocused) ? '0.55' : '1';
+        row.title = '点击在板图单独高亮此网络（适合万用表蜂鸣档对照）';
+        row.addEventListener('click', () => {
+          focusedNet = (focusedNet === n.net) ? null : n.net;
+          renderConnPanel();
+          renderBoard();
+        });
+
+        const top = document.createElement('div');
+        top.className = 'conn-row-top';
+
+        const left = document.createElement('div');
+        left.className = 'conn-row-left';
+
+        const swatch = document.createElement('span');
+        swatch.className = 'conn-swatch' + (n.isPower ? ' dashed' : '');
+        swatch.style.color = n.color;
+        if (!n.isPower) swatch.style.backgroundColor = n.color;
+        if (!isDrawn && !isFocused) swatch.style.opacity = '0.35';
+
+        const srcSpan = document.createElement('span');
+        srcSpan.className = 'conn-src-pin mono';
+        srcSpan.textContent = `${selectedDes} Pin ${n.srcPins.map(p => p[1]).join(', ')}`;
+
+        const netSpan = document.createElement('span');
+        netSpan.className = 'conn-net-name mono';
+        netSpan.textContent = n.net;
+
+        const typeBadge = document.createElement('span');
+        const isGnd = n.net === 'GND' || n.net === 'AGND';
+        typeBadge.className = 'conn-type-badge ' + (isGnd ? 'conn-type-gnd' : (n.isPower ? 'conn-type-pwr' : 'conn-type-sig'));
+        typeBadge.textContent = isGnd ? '地' : (n.isPower ? '电源' : '信号');
+
+        left.appendChild(swatch);
+        left.appendChild(srcSpan);
+        left.appendChild(netSpan);
+        left.appendChild(typeBadge);
+
+        const statSpan = document.createElement('span');
+        statSpan.className = 'conn-stat-text mono';
+        statSpan.textContent = `直连 ${n.peerCompsCount} 个元件 / ${n.peerPins.length} 个引脚${isFocused ? '（已锁定单网）' : (isDrawn ? '（已连线）' : '（未显飞线，点此聚焦）')}`;
+
+        top.appendChild(left);
+        top.appendChild(statSpan);
+        row.appendChild(top);
+
+        const peersDiv = document.createElement('div');
+        peersDiv.className = 'conn-peers';
+        n.peerPins.forEach(peer => {
+          const [pDes, pPin] = peer;
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'peer-chip mono' + (pDes === 'SWD' ? ' swd' : '');
+          let extra = '';
+          if (DNP_SET.has(pDes)) extra = ' <span class="peer-tag-dnp">DNP未焊</span>';
+          else if (OPT_SET.has(pDes)) extra = ' <span class="peer-tag-opt">可选</span>';
+          chip.innerHTML = `${escapeHtml(pDes)} · ${pDes === 'SWD' ? escapeHtml(pPin) : 'Pin ' + escapeHtml(pPin)}${extra}`;
+          chip.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (pDes !== 'SWD') selectComponent(pDes);
+          });
+          peersDiv.appendChild(chip);
+        });
+        row.appendChild(peersDiv);
+
+        list.appendChild(row);
+      });
+    }
+
+    function updateProgressUI() {
+      const count = REQUIRED_ITEMS.filter(c => solderedSet.has(c.d)).length;
+      const total = REQUIRED_ITEMS.length;
+      const pct = Math.round((count / total) * 100);
+      document.getElementById('progressText').textContent = `已焊 ${count} / ${total} 必焊件`;
+      document.getElementById('progressBar').style.width = `${pct}%`;
+    }
+
+    function createSvgEl(tag, attrs = {}) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, String(v));
+      }
+      return el;
+    }
+
+    function isCompVisibleByFilter(c) {
+      if (MOUNT_SET.has(c.d)) return true;
+      if (activeStep !== 'all' && c.step !== activeStep) return false;
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        return c.d.toLowerCase().includes(q) || c.group.toLowerCase().includes(q) || c.val.toLowerCase().includes(q) || c.pkg.toLowerCase().includes(q);
+      }
+      return true;
+    }
+
+    function renderBoard() {
+      const layerMount = document.getElementById('layerMounting');
+      const layerComps = document.getElementById('layerComponents');
+      const layerDnp = document.getElementById('layerDnpTop');
+      const layerLabels = document.getElementById('layerLabels');
+      const layerOverlay = document.getElementById('layerOverlay');
+      layerMount.innerHTML = '';
+      layerComps.innerHTML = '';
+      layerDnp.innerHTML = '';
+      layerLabels.innerHTML = '';
+      layerOverlay.innerHTML = '';
+
+      // 1. Mounting holes K1-K4
+      ALL_ITEMS.filter(c => MOUNT_SET.has(c.d)).forEach(c => {
+        const cx = sx(c.x), cy = sy(c.y);
+        const g = createSvgEl('g');
+        g.appendChild(createSvgEl('circle', { cx, cy, r: 26, fill: '#d97706', stroke: '#fde047', 'stroke-width': 1.5 }));
+        g.appendChild(createSvgEl('circle', { cx, cy, r: 16, fill: '#0b1310', stroke: '#78350f', 'stroke-width': 1 }));
+        const t = createSvgEl('text', { x: cx + (c.x < 40 ? 32 : -32), y: cy + 4, fill: '#fde68a', 'font-size': 12, 'text-anchor': c.x < 40 ? 'start' : 'end' });
+        t.textContent = `${c.d} (M3)`;
+        g.appendChild(t);
+        layerMount.appendChild(g);
+      });
+
+      // 2. All active components
+      const nonMount = ALL_ITEMS.filter(c => !MOUNT_SET.has(c.d));
+      const drawnNets = getDrawnNetsForComponent(selectedDes);
+      const connectedPeers = new Set();
+      drawnNets.forEach(n => n.peerPins.forEach(p => connectedPeers.add(p[0])));
+      let visibleCount = 0;
+
+      nonMount.forEach(c => {
+        const visible = isCompVisibleByFilter(c);
+        const inGroup = !highlightedGroup || c.group === highlightedGroup;
+        if (visible) visibleCount++;
+        const isConnectedPeer = showConnLines && (c.d === selectedDes || connectedPeers.has(c.d));
+        const dimmed = (!visible || (highlightedGroup && !inGroup)) && !isConnectedPeer;
+        const isSel = c.d === selectedDes;
+        const isSoldered = solderedSet.has(c.d);
+        const isDnp = DNP_SET.has(c.d);
+        const isOpt = OPT_SET.has(c.d);
+
+        const cx = sx(c.x), cy = sy(c.y);
+        const targetLayer = isDnp ? layerDnp : layerComps;
+        const g = createSvgEl('g', {
+          class: `comp-group ${dimmed ? 'comp-dimmed' : ''}`,
+          'data-des': c.d
+        });
+        if (isSel) g.setAttribute('filter', 'url(#glowSelect)');
+        g.addEventListener('click', () => selectComponent(c.d));
+
+        const localG = createSvgEl('g', { transform: `translate(${cx}, ${cy}) rotate(${-c.r})` });
+
+        if (c.d === 'J1') {
+          const worldG = createSvgEl('g');
+          worldG.appendChild(createSvgEl('rect', {
+            x: -5, y: 202.5, width: 77, height: 90, rx: 4,
+            fill: isSoldered ? '#15803d' : '#cbd5e1',
+            'fill-opacity': isSoldered ? 0.55 : 0.92,
+            stroke: '#475569', 'stroke-width': 1.8
+          }));
+          [[15.2, 204.2], [57.2, 204.2], [15.2, 290.8], [57.2, 290.8]].forEach(([px, py]) => {
+            worldG.appendChild(createSvgEl('circle', { cx: px, cy: py, r: 7, fill: '#facc15', stroke: '#854d0e', 'stroke-width': 1.2 }));
+          });
+          for (let i = 0; i < 16; i++) {
+            const py = 212 + i * 4.7;
+            worldG.appendChild(createSvgEl('rect', { x: 64, y: py, width: 10, height: 2.6, fill: '#facc15' }));
+          }
+          g.appendChild(worldG);
+        } else if (c.d === 'CN7') {
+          const worldG = createSvgEl('g');
+          worldG.appendChild(createSvgEl('rect', {
+            x: 714, y: 68.5, width: 72, height: 358, rx: 5,
+            fill: isSoldered ? '#15803d' : '#16a34a',
+            'fill-opacity': isSoldered ? 0.55 : 0.88,
+            stroke: '#86efac', 'stroke-width': 1.8
+          }));
+          const pinNames = ['CANL', 'CANH', '485A', '485B', '232_RX', '232_TX', 'AGND', 'TTL_RX', 'TTL_TX', 'GND'];
+          for (let i = 0; i < 10; i++) {
+            const py = sy(-15.75 + i * 3.5);
+            worldG.appendChild(createSvgEl('circle', {
+              cx: 750, cy: py, r: 9.5,
+              fill: '#0b1310', stroke: i === 0 ? '#ef4444' : '#facc15', 'stroke-width': i === 0 ? 2.5 : 2
+            }));
+            const lbl = createSvgEl('text', {
+              x: 808, y: py + 4, fill: '#e2e8f0', 'font-size': 12, 'font-family': 'monospace', 'font-weight': '600'
+            });
+            lbl.textContent = `${i + 1} ${pinNames[i]}`;
+            worldG.appendChild(lbl);
+          }
+          g.appendChild(worldG);
+        } else if (c.d === 'U37') {
+          const worldG = createSvgEl('g');
+          const bx1 = sx(34.2), by1 = sy(22.5), bw = sx(45.8) - bx1, bh = sy(16.5) - by1;
+          worldG.appendChild(createSvgEl('rect', {
+            x: bx1, y: by1, width: bw, height: bh, rx: 4,
+            fill: isSoldered ? '#15803d' : '#1e293b',
+            'fill-opacity': isSoldered ? 0.58 : 0.92,
+            stroke: '#94a3b8', 'stroke-width': 1.6
+          }));
+          const pinXs = [36.19, 38.73, 41.27, 43.81];
+          pinXs.forEach((px, idx) => {
+            const pxx = sx(px), pyy = sy(17.4);
+            worldG.appendChild(createSvgEl('circle', {
+              cx: pxx, cy: pyy, r: 5.5,
+              fill: '#0b1310', stroke: idx === 0 ? '#ef4444' : '#facc15', 'stroke-width': idx === 0 ? 2.5 : 1.5
+            }));
+            const pt = createSvgEl('text', { x: pxx, y: pyy - 10, fill: idx === 0 ? '#fca5a5' : '#e2e8f0', 'font-size': 12, 'text-anchor': 'middle', 'font-weight': '700' });
+            pt.textContent = String(idx + 1);
+            worldG.appendChild(pt);
+          });
+          g.appendChild(worldG);
+        } else if (c.d === 'U5') {
+          localG.appendChild(createSvgEl('rect', {
+            x: -44, y: -44, width: 88, height: 88, rx: 3,
+            fill: 'none', stroke: '#facc15', 'stroke-width': 2.5, 'stroke-dasharray': '3,2'
+          }));
+          localG.appendChild(createSvgEl('rect', {
+            x: -35, y: -35, width: 70, height: 70, rx: 3,
+            fill: isSoldered ? '#15803d' : '#1e293b',
+            'fill-opacity': isSoldered ? 0.55 : 0.94,
+            stroke: '#94a3b8', 'stroke-width': 1.5
+          }));
+          g.appendChild(localG);
+        } else if (isDnp) {
+          const w = c.w * 10, h = c.h * 10;
+          localG.appendChild(createSvgEl('rect', {
+            x: -w / 2, y: -h / 2, width: w, height: h, rx: 1.5,
+            fill: '#450a0a', 'fill-opacity': 0.85,
+            stroke: '#ef4444', 'stroke-width': 1.6, 'stroke-dasharray': '3,2'
+          }));
+          localG.appendChild(createSvgEl('line', { x1: -w / 2, y1: -h / 2, x2: w / 2, y2: h / 2, stroke: '#ef4444', 'stroke-width': 1.5 }));
+          localG.appendChild(createSvgEl('line', { x1: -w / 2, y1: h / 2, x2: w / 2, y2: -h / 2, stroke: '#ef4444', 'stroke-width': 1.5 }));
+          g.appendChild(localG);
+        } else if (isOpt) {
+          const w = c.w * 10, h = c.h * 10;
+          localG.appendChild(createSvgEl('rect', {
+            x: -w / 2, y: -h / 2, width: w, height: h, rx: 2,
+            fill: '#334155', 'fill-opacity': 0.45,
+            stroke: '#94a3b8', 'stroke-width': 1.4, 'stroke-dasharray': '4,3'
+          }));
+          g.appendChild(localG);
+        } else if (['D1', 'D2', 'D3', 'D4'].includes(c.d)) {
+          const w = c.w * 10, h = c.h * 10;
+          localG.appendChild(createSvgEl('rect', { x: -w / 2, y: -h / 2 + 2, width: 9, height: h - 4, fill: '#cbd5e1' }));
+          localG.appendChild(createSvgEl('rect', { x: w / 2 - 9, y: -h / 2 + 2, width: 9, height: h - 4, fill: '#cbd5e1' }));
+          localG.appendChild(createSvgEl('rect', {
+            x: -w / 2 + 7, y: -h / 2, width: w - 14, height: h, rx: 2,
+            fill: isSoldered ? '#15803d' : '#1e293b',
+            'fill-opacity': isSoldered ? 0.55 : 0.94,
+            stroke: '#64748b', 'stroke-width': 1.2
+          }));
+          g.appendChild(localG);
+          if (c.m) {
+            g.appendChild(createSvgEl('rect', {
+              x: sx(c.m[0]) - 8, y: sy(c.m[1]) - 13, width: 6, height: 26, rx: 1,
+              fill: '#facc15', stroke: '#854d0e', 'stroke-width': 0.8
+            }));
+          }
+        } else if (['LED8', 'LED9', 'LED10', 'LED11'].includes(c.d)) {
+          const w = c.w * 10, h = c.h * 10;
+          localG.appendChild(createSvgEl('rect', {
+            x: -w / 2, y: -h / 2, width: w, height: h, rx: 1.5,
+            fill: isSoldered ? '#15803d' : '#f8fafc',
+            'fill-opacity': isSoldered ? 0.65 : 0.92,
+            stroke: '#94a3b8', 'stroke-width': 1.1
+          }));
+          g.appendChild(localG);
+          if (c.m) {
+            g.appendChild(createSvgEl('rect', {
+              x: sx(c.m[0]) - 2, y: sy(c.m[1]) - 4.5, width: 5, height: 9, rx: 1,
+              fill: '#22c55e', stroke: '#14532d', 'stroke-width': 0.6
+            }));
+          }
+        } else if (['Q5', 'Q6', 'Q7', 'D6', 'D13', 'D14'].includes(c.d)) {
+          const color = c.d.startsWith('Q') ? '#f59e0b' : (c.d === 'D6' ? '#06b6d4' : '#a855f7');
+          const fillCol = isSoldered ? '#15803d' : color;
+          const worldG = createSvgEl('g');
+          worldG.appendChild(createSvgEl('rect', {
+            x: cx - 8, y: cy - 12, width: 16, height: 24, rx: 2,
+            fill: fillCol, 'fill-opacity': isSoldered ? 0.55 : 0.85,
+            stroke: '#e2e8f0', 'stroke-width': 1
+          }));
+          worldG.appendChild(createSvgEl('rect', { x: cx - 14, y: cy - 3, width: 6, height: 6, fill: '#facc15' }));
+          worldG.appendChild(createSvgEl('rect', { x: cx + 8, y: cy - 11, width: 6, height: 6, fill: '#facc15' }));
+          worldG.appendChild(createSvgEl('rect', { x: cx + 8, y: cy + 5, width: 6, height: 6, fill: '#facc15' }));
+          g.appendChild(worldG);
+        } else if (c.d.startsWith('U')) {
+          const w = c.w * 10, h = c.h * 10;
+          const isIso = (c.d === 'U8' || c.d === 'U35');
+          const padCount = (c.d === 'U20' || c.d === 'U27' || c.d === 'U38') ? 8 :
+                           (c.d === 'U17' || c.d === 'U22' || c.d === 'U32' || c.d === 'U33') ? 3 : 4;
+          const bodyW = Math.max(10, w - 10);
+          const bodyH = Math.max(10, h - 10);
+          for (let i = 0; i < padCount; i++) {
+            const px = -bodyW / 2 + 4 + (padCount > 1 ? i * ((bodyW - 8) / (padCount - 1)) : 0);
+            localG.appendChild(createSvgEl('rect', { x: px - 2, y: -h / 2, width: 4, height: 6, fill: '#cbd5e1' }));
+            localG.appendChild(createSvgEl('rect', { x: px - 2, y: h / 2 - 6, width: 4, height: 6, fill: '#cbd5e1' }));
+          }
+          localG.appendChild(createSvgEl('rect', {
+            x: -bodyW / 2, y: -bodyH / 2, width: bodyW, height: bodyH, rx: 2.5,
+            fill: isSoldered ? '#15803d' : '#1e293b',
+            'fill-opacity': isIso ? 0.72 : (isSoldered ? 0.58 : 0.94),
+            stroke: '#94a3b8', 'stroke-width': 1.3
+          }));
+          g.appendChild(localG);
+        } else {
+          const w = c.w * 10, h = c.h * 10;
+          const isCap = c.cat === '电容';
+          const isFuse = ['F1', 'F2', 'F3'].includes(c.d);
+          const bodyColor = isSoldered ? '#15803d' : (isFuse ? '#0284c7' : (isCap ? '#b45309' : '#334155'));
+          localG.appendChild(createSvgEl('rect', { x: -w / 2, y: -h / 2, width: 5, height: h, fill: '#cbd5e1' }));
+          localG.appendChild(createSvgEl('rect', { x: w / 2 - 5, y: -h / 2, width: 5, height: h, fill: '#cbd5e1' }));
+          localG.appendChild(createSvgEl('rect', {
+            x: -w / 2 + 4, y: -h / 2, width: Math.max(4, w - 8), height: h, rx: 1,
+            fill: bodyColor, 'fill-opacity': isSoldered ? 0.6 : 0.94,
+            stroke: '#94a3b8', 'stroke-width': 0.8
+          }));
+          g.appendChild(localG);
+        }
+
+        if (c.m && !['D1', 'D2', 'D3', 'D4', 'LED8', 'LED9', 'LED10', 'LED11', 'CN7', 'U37'].includes(c.d)) {
+          g.appendChild(createSvgEl('circle', {
+            cx: sx(c.m[0]), cy: sy(c.m[1]), r: c.d === 'U5' ? 5.5 : 4.2,
+            fill: '#ef4444', stroke: '#ffffff', 'stroke-width': 1.2
+          }));
+        }
+
+        if (isSoldered && !isDnp && !dimmed) {
+          g.appendChild(createSvgEl('circle', { cx: cx, cy: cy, r: 6.5, fill: '#22c55e', stroke: '#ffffff', 'stroke-width': 1 }));
+          const chk = createSvgEl('path', {
+            d: `M ${cx - 3} ${cy} L ${cx - 0.8} ${cy + 2.5} L ${cx + 3.5} ${cy - 2.5}`,
+            fill: 'none', stroke: '#ffffff', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+          });
+          g.appendChild(chk);
+        }
+
+        if ((highlightedGroup && inGroup && !dimmed) || isSel) {
+          const rHalo = Math.max(c.w, c.h) * 5 + 6;
+          layerOverlay.appendChild(createSvgEl('circle', {
+            cx, cy, r: Math.min(rHalo, 48),
+            fill: 'none', stroke: isSel ? '#38bdf8' : '#fbbf24',
+            class: 'halo-pulse', 'pointer-events': 'none'
+          }));
+        }
+
+        targetLayer.appendChild(g);
+
+        const isMajor = c.d.startsWith('U') || c.d === 'J1' || c.d === 'CN7' || ['D1','D2','D3','D4','D6','D13','D14','Q5','Q6','Q7','LED8','LED9','LED10','LED11','F1','F2','F3','X3','R45'].includes(c.d) || isDnp;
+        if ((isMajor || showAllLabels || (highlightedGroup && inGroup) || isSel) && !dimmed) {
+          const lx = c.d === 'CN7' ? 750 : cx;
+          const ly = c.d === 'CN7' ? 60 : (c.d === 'U37' ? sy(23.5) : cy + 4);
+          const lbl = createSvgEl('text', {
+            x: lx, y: ly,
+            fill: isDnp ? '#fca5a5' : (isSel ? '#38bdf8' : '#f8fafc'),
+            'font-size': (c.d.startsWith('U') || c.d === 'J1' || c.d === 'CN7') ? 13 : 12,
+            'font-weight': '700',
+            'font-family': 'monospace',
+            'text-anchor': 'middle',
+            stroke: '#020617',
+            'stroke-width': 3,
+            'paint-order': 'stroke',
+            'pointer-events': 'none'
+          });
+          lbl.textContent = c.d;
+          layerLabels.appendChild(lbl);
+        }
+      });
+
+      document.getElementById('activeFilterSummary').textContent = `当前显示: ${visibleCount} / ${nonMount.length} 个元件`;
+      renderConnections();
+    }
+
+    function renderStepFilters() {
+      const container = document.getElementById('stepFilters');
+      container.innerHTML = '';
+      STEP_DEFS.forEach(st => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const active = activeStep === st.id;
+        btn.className = active ? 'btn btn-primary' : 'btn';
+        btn.textContent = st.label;
+        btn.addEventListener('click', () => {
+          activeStep = st.id;
+          renderStepFilters();
+          renderBoard();
+          renderBomList();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderInspector() {
+      const c = ALL_ITEMS.find(x => x.d === selectedDes) || ALL_ITEMS.find(x => x.d === 'U5');
+      if (!c) return;
+      const stepLabel = (STEP_DEFS.find(s => s.id === c.step) || { label: '安装孔' }).label;
+      document.getElementById('inspDes').textContent = c.d;
+      document.getElementById('inspModel').textContent = c.group.replace(/^DNP:\s*|^可选:\s*/, '');
+      document.getElementById('inspPkg').textContent = c.pkg;
+      const badge = document.getElementById('inspBadge');
+      badge.textContent = stepLabel;
+      badge.className = 'badge ' + (
+        DNP_SET.has(c.d) ? 'badge-error' :
+        OPT_SET.has(c.d) ? 'badge-warning' :
+        'badge-primary'
+      );
+      document.getElementById('inspPos').textContent = `坐标: X=${c.x.toFixed(1)}mm, Y=${c.y >= 0 ? '+' : ''}${c.y.toFixed(1)}mm · 旋转=${c.r}° · ${c.x < 40 ? '非隔离侧 (GND)' : (c.x > 40 ? '隔离侧 (AGND)' : '跨隔离带中心线')}`;
+      document.getElementById('inspOrient').textContent = c.info.orient;
+      document.getElementById('inspTip').textContent = c.info.tip;
+
+      const btn = document.getElementById('btnToggleSoldered');
+      if (DNP_SET.has(c.d)) {
+        btn.disabled = true;
+        btn.textContent = '⛔ 严禁焊接 (DNP)';
+        btn.className = 'btn btn-dnp';
+      } else if (OPT_SET.has(c.d)) {
+        btn.disabled = false;
+        const done = solderedSet.has(c.d);
+        btn.textContent = done ? '✓ 已标为焊接 (可选件)' : '可选件 · 标记已焊';
+        btn.className = done ? 'btn btn-success' : 'btn';
+      } else {
+        btn.disabled = false;
+        const done = solderedSet.has(c.d);
+        btn.textContent = done ? '✓ 已焊完成（点击撤销）' : '标记为已焊';
+        btn.className = done ? 'btn btn-success' : 'btn btn-primary';
+      }
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderBomList() {
+      const list = document.getElementById('bomList');
+      list.innerHTML = '';
+      const nonMount = ALL_ITEMS.filter(c => !MOUNT_SET.has(c.d) && isCompVisibleByFilter(c));
+      const groups = new Map();
+      nonMount.forEach(c => {
+        if (!groups.has(c.group)) groups.set(c.group, []);
+        groups.get(c.group).push(c);
+      });
+
+      const sortedGroups = [...groups.entries()].sort((a, b) => {
+        const aDnp = a[0].startsWith('DNP') ? 2 : (a[0].startsWith('可选') ? 1 : 0);
+        const bDnp = b[0].startsWith('DNP') ? 2 : (b[0].startsWith('可选') ? 1 : 0);
+        if (aDnp !== bDnp) return aDnp - bDnp;
+        return b[1].length - a[1].length;
+      });
+
+      if (!sortedGroups.length) {
+        list.innerHTML = '<div class="empty-msg">没有匹配的元器件</div>';
+        return;
+      }
+
+      sortedGroups.forEach(([gName, items]) => {
+        const isHl = highlightedGroup === gName;
+        const isDnpG = gName.startsWith('DNP');
+        const doneCount = items.filter(i => solderedSet.has(i.d)).length;
+
+        const card = document.createElement('div');
+        card.className = 'bom-group-card' + (isHl ? ' highlighted' : (isDnpG ? ' dnp' : ''));
+
+        const hdr = document.createElement('div');
+        hdr.className = 'bom-group-hdr';
+        hdr.innerHTML = `
+          <div class="bom-group-name" title="${escapeHtml(gName)}">${escapeHtml(gName)}</div>
+          <div class="mono bom-group-count ${isDnpG ? 'dnp-text' : ''}">
+            ${isDnpG ? '禁焊' : `${doneCount}/${items.length}`}
+          </div>
+        `;
+        hdr.addEventListener('click', () => {
+          highlightedGroup = (highlightedGroup === gName) ? null : gName;
+          if (highlightedGroup && items.length) selectComponent(items[0].d, false);
+          renderBomList();
+          renderBoard();
+        });
+        card.appendChild(hdr);
+
+        const pills = document.createElement('div');
+        pills.className = 'pill-wrap';
+        items.forEach(item => {
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          const done = solderedSet.has(item.d);
+          const sel = selectedDes === item.d;
+          let cls = 'pill mono';
+          if (sel) cls += ' selected';
+          if (isDnpG) cls += ' dnp';
+          else if (done) cls += ' done';
+          pill.className = cls;
+          pill.textContent = done && !isDnpG ? `✓${item.d}` : item.d;
+          pill.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selectComponent(item.d);
+          });
+          pills.appendChild(pill);
+        });
+        card.appendChild(pills);
+        list.appendChild(card);
+      });
+    }
+
+    function selectComponent(des, keepGroup = true) {
+      if (selectedDes !== des) focusedNet = null;
+      selectedDes = des;
+      if (!keepGroup) highlightedGroup = null;
+      renderInspector();
+      renderConnPanel();
+      renderBoard();
+      renderBomList();
+    }
+
+    document.getElementById('btnToggleSoldered').addEventListener('click', () => {
+      if (DNP_SET.has(selectedDes)) return;
+      let action = '已焊';
+      if (solderedSet.has(selectedDes)) {
+        solderedSet.delete(selectedDes);
+        action = '撤销';
+      } else {
+        solderedSet.add(selectedDes);
+      }
+      pushHistory(action, selectedDes);
+      persistStateToServer();
+      renderAllUI();
+    });
+
+    document.getElementById('btnClearProgress').addEventListener('click', () => {
+      const bName = appState.boards[appState.activeBoard].name;
+      if (!confirm(`确定要清空「${bName}」的已焊进度吗？（历史记录会保留本次清空操作）`)) return;
+      solderedSet.clear();
+      pushHistory('清空', '');
+      persistStateToServer();
+      renderAllUI();
+    });
+
+    document.getElementById('boardSelect').addEventListener('change', (e) => {
+      const bid = e.target.value;
+      if (!appState.boards[bid]) return;
+      appState.activeBoard = bid;
+      syncActiveBoardSet();
+      persistStateToServer();
+      renderAllUI();
+    });
+
+    document.getElementById('btnNewBoard').addEventListener('click', () => {
+      const idx = Object.keys(appState.boards).length + 1;
+      let bid = `board-${idx}`;
+      while (appState.boards[bid]) {
+        bid = `board-${Date.now()}`;
+      }
+      const defaultName = `第 ${idx} 块板`;
+      const inputName = prompt('请输入新板子名称：', defaultName);
+      if (inputName === null) return;
+      const name = inputName.trim() || defaultName;
+      appState.boards[bid] = { name, soldered: [], updatedAt: nowTimestamp() };
+      appState.activeBoard = bid;
+      syncActiveBoardSet();
+      pushHistory('新建板', name);
+      persistStateToServer();
+      renderAllUI();
+    });
+
+    document.getElementById('btnResetHighlight').addEventListener('click', () => {
+      highlightedGroup = null;
+      searchQuery = '';
+      document.getElementById('bomSearch').value = '';
+      activeStep = 'all';
+      renderStepFilters();
+      renderBoard();
+      renderBomList();
+    });
+
+    document.getElementById('bomSearch').addEventListener('input', (e) => {
+      searchQuery = e.target.value.trim();
+      renderBoard();
+      renderBomList();
+    });
+
+    document.getElementById('toggleAllLabels').addEventListener('change', (e) => {
+      showAllLabels = e.target.checked;
+      renderBoard();
+    });
+
+    document.getElementById('toggleConnLines').addEventListener('change', (e) => {
+      showConnLines = e.target.checked;
+      renderConnPanel();
+      renderBoard();
+    });
+
+    document.getElementById('togglePowerLines').addEventListener('change', (e) => {
+      showPowerLines = e.target.checked;
+      renderConnPanel();
+      renderBoard();
+    });
+
+    document.getElementById('btnResetFocusNet').addEventListener('click', () => {
+      focusedNet = null;
+      renderConnPanel();
+      renderBoard();
+    });
+
+    document.querySelectorAll('.zoom-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentZoom = parseFloat(btn.getAttribute('data-zoom') || '1');
+        const box = document.getElementById('svgScaleBox');
+        box.style.width = `${Math.round(currentZoom * 100)}%`;
+        document.querySelectorAll('.zoom-btn').forEach(b => {
+          const active = parseFloat(b.getAttribute('data-zoom')) === currentZoom;
+          b.className = active ? 'zoom-btn mono active' : 'zoom-btn mono';
+        });
+      });
+    });
+
+    renderStepFilters();
+    renderAllUI();
+    loadFromServerOnStartup();
+  </script>
+</body>
+</html>

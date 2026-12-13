@@ -53,6 +53,7 @@
 | `CANable_CANFD_BOM.csv` | 去重整理后的单板 BOM 清单（CSV 格式） |
 | `CANable_CANFD_BOM_已下单报价单.xlsx` | **最终已下单配单报价表**（5 整套含备品 + 运费 ¥236，含实际采纳的 `STM32G431CBT6` / `CA-IS3721HS` 等平替型号与单价） |
 | `enclosure/` | **3D 打印参数化外壳工程**（上下盖 `.STEP` / `.STL`、整机装配体 `.STEP`、`build123d` 建模脚本及 4 视角预览图） |
+| `soldering_map/` | **交互式 1:1 PCB 焊接位置图与电气通断对照工具**（含 92 器件坐标朝向、70 条网络引脚飞线/统计、多板进度持久化服务） |
 | `docs/pcb_layout.png` | 主板 PCB 2D 布局布线预览图 |
 | `eprj3-intro.md` | 嘉立创 EDA 专业版 `.eprj3` 目录结构参考说明 |
 
@@ -71,6 +72,23 @@
   - 4 颗 LED 导光孔（`UART` / `CAN`）与左下角 SWD 调试窗口（`3V3 / DIO / CLK / GND`）。
 - **组装紧固件**：**4 颗 `M3 × 14 mm` 或 `M3 × 16 mm` 沉头螺丝**（穿过底部沉头孔与 PCB 四角 `K1–K4` 自攻锁入上盖）。
 - **核心文件**：`enclosure/CANable_CANFD_Top.stl`、`enclosure/CANable_CANFD_Bottom.stl`、`enclosure/CANable_CANFD_Assembly.step`、`enclosure/generate_enclosure.py`。
+
+---
+
+## 交互式焊接位置图与电气通断对照（`soldering_map/`）
+
+基于 `pcb/PCB1.epcb2` 真实坐标与网络表生成的 1:1 顶层交互式装配与排障辅助工具（零外部网络依赖）：
+
+- **1:1 焊接定位与防呆指引**：覆盖全部 **92 个 PCB 对象**（`U5` 6 点钟方向 1 脚圆点、TVS `D1–D4` 阴极黄条、LED 负极绿条、`R48–R53` DNP 严禁焊接红叉标记），支持按焊接阶段过滤及 BOM 分组高亮。
+- **引脚级电气连通飞线与统计**：点击任意元件自动按网络绘制不同颜色的弯曲飞线，并统计直连的**其他元件数量与精确引脚编号**（基于全部 **70 条连通网络**）；点击单条网络可锁定单独显示，方便配合**万用表蜂鸣档**做焊后通断核对。
+- **多板进度管理与操作历史**：支持新建多块电路板独立记录进度，并附带最近操作时间戳历史日志（可点击历史位号直接回跳定位）。
+- **两种使用方式**：
+  - **离线直接使用**：直接用浏览器打开 `soldering_map/index.html`（进度自动保存在浏览器 `localStorage`）。
+  - **局域网持久化部署**：运行零依赖 Python 3 服务，自动将多板进度与历史原子落盘到 `soldering_map/data/progress.json`，重启/断电/跨设备均不丢失：
+    ```bash
+    python3 soldering_map/server.py --port 18765
+    ```
+    如需作为 Linux `systemd` 后台服务开机自启，可参考 `soldering_map/pcb-soldering-map.service.example`。
 
 ---
 

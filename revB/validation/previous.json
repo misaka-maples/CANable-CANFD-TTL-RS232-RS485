@@ -1,0 +1,28 @@
+{
+  "git_commit": "e32710e28974c92534d5ee3c6cb33d434befa4e4",
+  "git_blob_sha256": {
+    "README.md": "2989c9ba3c9d7664e46c7d7c5e9b269a74249be077a2a1bc9b64db45be47bad0",
+    "revB/.gitattributes": "9a3ca4a6d772c4945da348f6f13850987f6edc7b9c58a5a2d4875f185ea68a9f",
+    "revB/README.md": "fdb8fb0d206b9ddc2d72bed6f61e5684581b264f7019fff32e264fa810cea6d5",
+    "revB/SHA256SUMS.txt": "3c31bd683a4d5e8c66b3e914d480db1b0a82d980c3b43755c47fd0640da74b07",
+    "revB/check_copper.py": "9368a6aad93de0322cb127cdcd4f0584c5c27ee01fc2476a6ce87780b49a93a0",
+    "revB/eda/CANable-RevB.eprj3": "0b6a23899d3a9446d279ce0c01696b714fd92ad68694190a99b2688167e08cf8",
+    "revB/eda/pcb/PCB1.epcb2": "180630be359558444fca4138f912118dc92cc7dc4ad0e57e49cc6be2adedde60",
+    "revB/eda/pcb/外壳挡板.epcb2": "70305bb124a48691d59a5f4cb71a0cb3928efefd730d8899ef85e67bebb04d60",
+    "revB/eda/sch/Schematic1/P1.esch2": "fbfa3c8a4309a392a55fb73682ee3edf630fa1edd74da8066c6c3395a2bc0e66",
+    "revB/eda/sch/Schematic1/Schematic1.ecfg": "8cc9caf12150a37370597df16247f95c913347cea7f174e00703ca6fec9a21c2",
+    "revB/fab/B.png": "d23b9a11781bd0fc0c4f1fe159b4900791f74db21aced4565e2031401988d821",
+    "revB/fab/BOM.csv": "62d422084cdc932ec71d13a88d9e9f014b4aac84f918fba5e1d3e05b43bb4d27",
+    "revB/fab/CPL.csv": "7f9f0462eb282863b2a63d87865338265e9d4b0e0fc3ac897df2594050b70a6e",
+    "revB/fab/Gerber.zip": "845af5a57b7a88a9ff615833331e98471edc467dfd8e183d92a8f5bd665c49fe",
+    "revB/fab/Not_fitted.csv": "b22718dc4f18e78b678a45d9f59a8405f0f6e0f629c72f304984099bac84847a",
+    "revB/fab/T.png": "9b20b30144ed8465939d70a7fb371cc7043f707a2e16faea9722b7e757d5a4b0",
+    "revB/validation/RevB.356a": "d272a1f5a3cd146c571d51b5484819de3388f96dc0651af6a616dbc4c532da4b",
+    "revB/validation/base.json": "a190016ce3b48a8dea62609100d3fbc01c23953c7f2199872fd35b01e4509e41",
+    "revB/validation/pcb-drc.json": "2d93445adfff668777fa8e05552aca4f7fae361f4b3ce5ea74f86c9d2e7e8b34",
+    "revB/validation/pins.json": "c63079fb55a03a2c251d8b1a8dc660357ac93d4f3186dabc060a61d1b5c93a43",
+    "revB/validation/ratlines.json": "52c31ad303648c1872f9a2a9c9119f780a8a5c1444007addfdc08b1753d53f26",
+    "revB/validation/schematic-erc.json": "e7dca30a928e7353621a89d3479c8c10d957e179f381b8a22d1169a1ad9cae5c",
+    "revB/verify.py": "531bc4bafabf3e5630a32c022b5a0a5ce71f21e61bf81169dcd7d00cb5ecabe4"
+  }
+}

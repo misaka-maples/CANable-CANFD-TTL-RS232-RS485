@@ -49,7 +49,7 @@ Q7,48.514mm,1.524mm,Top,0
 C49,21.209mm,-17.399mm,Top,270
 C50,25.019mm,-17.399mm,Top,270
 R44,55.88mm,-12.446mm,Top,180
-R45,60.96mm,-15.24mm,Bottom,0
+R45,66.802mm,-14.605mm,Bottom,270
 LED8,3.175mm,12.446mm,Top,0
 LED9,3.175mm,14.478mm,Top,0
 LED10,3.175mm,-12.446mm,Top,0
@@ -73,14 +73,11 @@ U5,23.114mm,-9.906mm,Top,45
 U8,40.005mm,2.286mm,Top,270
 U35,40.005mm,-14.351mm,Top,270
 U38,14.986mm,-2.032mm,Top,90
-SW1,30.734mm,19.634mm,Bottom,90
-SW2,62.992mm,8.763mm,Bottom,0
-SW3,64.77mm,-5.334mm,Top,90
-SW4,61.468mm,-10.668mm,Bottom,90
+SW4,64.008mm,-9.144mm,Top,90
 D15,5.537mm,0mm,Bottom,0
 D16,69.469mm,0mm,Top,0
 D17,69.596mm,-6.833mm,Bottom,0
-R40,60.706mm,-7.239mm,Bottom,0
+R40,63.246mm,-7.468mm,Bottom,180
 R54,51.816mm,-1.575mm,Bottom,0
 C56,13.335mm,-12.7mm,Bottom,90
 C57,23.495mm,-3.302mm,Bottom,90

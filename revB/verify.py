@@ -1,4 +1,4 @@
-"""Check the isolated Rev B build. Run python verify.py (Python 3.10+).
+"""Check the isolated Rev B.1 build. Run python verify.py (Python 3.10+).
 
 A standard-library check of released data, not a replacement for EDA DRC.
 """
@@ -40,43 +40,86 @@ def check_files():
 def check_assembly(pins):
     bom, cpl = table('BOM.csv'), table('CPL.csv')
     fitted = set()
+    item_by_ref = {}
     for item in bom:
         names = item['Designator'].split(',')
         assert len(names) == len(set(names)) == int(item['Quantity'])
         assert not fitted.intersection(names) and re.fullmatch(r'C\d+', item['LCSC Part #'])
         fitted.update(names)
-    assert len(cpl) == len(fitted) == 88
+        item_by_ref.update(dict.fromkeys(names, item))
+    assert len(cpl) == len(fitted) == 85
+    assert {r for r in pins if r.startswith('SW')} == {'SW4'}
+    assert item_by_ref['SW4']['Manufacturer Part'] == 'TDA02H0SB1R'
+    for ref, value in {'R40':'120R', 'R45':'120R', 'R41':'470R', 'R42':'470R',
+                       'R54':'10K', 'R32':'100R', 'R33':'100R', 'R38':'22R', 'R39':'22R'}.items():
+        assert item_by_ref[ref]['Comment'] == value, (ref, value)
+    assert all(item['Layer'] in ('Top', 'Bottom') for item in cpl)
+    switch, = (item for item in cpl if item['Designator'] == 'SW4')
+    assert switch['Layer'] == 'Top' and float(switch['Rotation']) == 90
+    assert float(switch['Mid X'].removesuffix('mm')) == 64.008
+    assert float(switch['Mid Y'].removesuffix('mm')) == -9.144
     assert {item['Designator'] for item in cpl} == fitted == set(pins) - OMIT
     assert {item['Designator'] for item in table('Not_fitted.csv')} == OMIT
     bottom = {x['Designator'] for x in cpl if x['Layer'] == 'Bottom'}
-    assert bottom == set('C56 C57 C58 D15 D17 SW1 SW2 SW4 R40 R45 R54'.split())
+    assert bottom == set('C56 C57 C58 D15 D17 R40 R45 R54'.split())
     print(f'BOM/CPL: {len(bom)} rows, {len(fitted)} fitted ({len(bottom)} bottom)')
 
 
 def check_nets(pins):
     expected = {
-        'CN7': 'CANL CANH 485A 485B RX_R TX_R AGND RX_T TX_T GND',
-        'SW1': 'TTL_RX TTL_TX TX_T RX_T', 'SW2': '232_RX 232_TX TX_R RX_R',
-        'SW3': 'FA FB BB BA', 'SW4': 'CAN_RT RT_B 485A CANH',
+        'CN7': 'CANL CANH 485A 485B 232_RX 232_TX AGND TTL_RX TTL_TX GND',
+        'SW4': 'CAN_RT RT_B 485A CANH',
         'R40': 'RT_B 485B', 'R45': 'CAN_RT CANL', 'R54': 'OR_485 A5V',
-        'R41': 'AGND BB', 'R42': 'BA A5V', 'F2': 'FB 485B', 'F3': 'FA 485A',
-        'D15': 'USB_HOST_DM USB_HOST_DP GND', 'D16': 'RX_R TX_R AGND',
+        'R41': 'AGND BB', 'R42': 'BA A5V', 'F2': 'BB 485B', 'F3': 'BA 485A',
+        'D15': 'USB_HOST_DM USB_HOST_DP GND', 'D16': '232_RX 232_TX AGND',
         'D17': '485B 485A AGND', 'TP1': 'VCC SWDIO SWCLK GND',
         'U37': 'GND 5V AGND A5V', 'R55': 'A5V AGND', 'R56': 'A5V AGND',
         'C56': 'VCC GND', 'C57': 'VCC GND', 'C58': 'VCC GND',
+        'U24': 'CC_RX GND 3.3V TTL_RX TTL_TX 3.3V 5V CH340C_TX',
+        'U8': '5V ADUM_RX CH340C_TX GND AGND A_TX A_RX A5V',
+        'U32': 'OR_232 OR_485 AGND A_RX A5V',
+        'U33': 'ADUM_RX CC_RX GND CH340C_RX 5V',
+        'U4': 'B_TX AGND A5V B_RX A5V CANL CANH STB',
     }
     for ref, labels in expected.items():
         assert pins[ref] == {str(i): n for i, n in enumerate(labels.split(), 1)}, ref
     assert pins['U5']['37'] == 'SWDIO' and pins['U5']['38'] == 'SWCLK'
     assert pins['U5']['45'] == 'CAN_RX' and pins['U5']['46'] == 'CAN_TX'
+    # CH340C TX fans out to TTL and the isolated pair; RX is the two AND stages.
+    assert (pins['U27']['2'], pins['U27']['3']) == ('CH340C_TX', 'CH340C_RX')
+    assert (pins['U20']['10'], pins['U26']['4'], pins['R35']['2']) == ('A_TX',)*3
+    assert (pins['U20']['9'], pins['U26']['1']) == ('OR_232', 'OR_485')
+    assert (pins['R32']['1'], pins['R33']['1']) == ('232_RX', '232_TX')
+    assert (pins['R38']['1'], pins['R39']['1']) == ('BB', 'BA')
+
+    # A generated anonymous net can change its name on schematic import.
+    # Check its actual endpoints instead, rejecting shorts and extra taps.
+    for endpoints in [('R32.2', 'U20.8'), ('R33.2', 'U20.7'),
+                      ('R38.2', 'U26.7'), ('R39.2', 'U26.6'),
+                      ('U26.2', 'U26.3', 'Q7.3', 'R34.1'), ('Q7.1', 'R35.1'),
+                      ('R40.1', 'SW4.2'), ('R45.1', 'SW4.1')]:
+        part, pin = endpoints[0].split('.')
+        net = pins[part][pin]
+        taps = {f'{ref}.{i}' for ref, group in pins.items()
+                for i, name in group.items() if name == net}
+        assert taps == set(endpoints), (net, taps)
+
     ipc = {}
-    for row in (REPORT / 'RevB.356a').read_text(encoding='utf8').splitlines():
+    switch_pads = {'1': (26700, -3850), '2': (26700, -3350),
+                   '3': (23700, -3350), '4': (23700, -3850)}  # 0.1 mil
+    (ipc_file,) = REPORT.glob('*.356a')
+    for row in ipc_file.read_text(encoding='utf8').splitlines():
         if not row.startswith(('317', '327')):
             continue
         net, ref, num = row[3:20].strip(), row[20:26].strip(), row[27:31].strip()
+        assert ref not in {'SW1', 'SW2', 'SW3'}, row
+        if ref == 'SW4':
+            assert row[39:41] == '01', row
+            assert (int(row[42:49]), int(row[50:57])) == switch_pads[num], row
         if ref != 'VIA' and net != 'N/C':
             assert ipc.setdefault((ref, num), net) == net
     flat = {(r, p): n for r, mapping in pins.items() for p, n in mapping.items()}
+    assert (len(pins), len(flat), len(set(flat.values()))) == (99, 315, 72)
     assert flat == ipc, (flat.items() ^ ipc.items())
     print(f'IPC-D-356A: {len(flat)} pin keys, {len(set(flat.values()))} nets OK')
 
@@ -85,14 +128,15 @@ def check_fab():
     with ZipFile(FAB / 'Gerber.zip') as z:
         assert z.testzip() is None
         files = {Path(s).suffix: s for s in z.namelist()}
-        assert sum(s.endswith('.DRL') for s in z.namelist()) == 2
+        assert {s for s in z.namelist() if s.endswith('.DRL')} == {
+            'Drill_PTH_Through.DRL', 'Drill_NPTH_Through.DRL'}
         for suffix in 'GTL GBL GTS GBS GTO GBO GKO GTP GBP'.split():
             data = z.read(files['.' + suffix])
             assert b'%MOMM*%' in data and b'M02*' in data
             if suffix in ('GTP', 'GBP'):
                 count = data.count(b'G36*') + data.count(b'D03*')
-                assert count == (303 if suffix == 'GTP' else 30), (suffix, count)
-    print('Gerber: both sides, outline, PTH + NPTH, 303 + 30 paste apertures')
+                assert count == (303 if suffix == 'GTP' else 18), (suffix, count)
+    print('Gerber: both sides, outline, PTH + NPTH, 303 + 18 paste apertures')
 
 
 if __name__ == '__main__':

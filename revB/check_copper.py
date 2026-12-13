@@ -1,5 +1,8 @@
 from pathlib import Path
-import sys,io,zipfile,re
+import io
+import math
+import re
+import zipfile
 from collections import defaultdict
 import numpy as np
 import cv2
@@ -36,12 +39,33 @@ def layer(side):
     return labels
 
 
+def plated_centres():
+    # The PTH file contains both vias and component holes, including G85 slots.
+    with zipfile.ZipFile(root / 'fab/Gerber.zip') as archive:
+        drill = archive.read('Drill_PTH_Through.DRL').decode('ascii')
+    assert 'METRIC,' in drill
+    for line in drill.splitlines():
+        if line.startswith('X'):
+            points = re.findall(r'X(-?[0-9.]+)Y(-?[0-9.]+)', line)
+            assert len(points) == (2 if 'G85' in line else 1), line
+            yield tuple(sum(map(float, axis))/len(axis) for axis in zip(*points))
+
+
 def samples():
-    for row in (root/'validation/RevB.356a').read_text(encoding='ascii').splitlines():
+    holes = list(plated_centres())
+    ipc, = (root/'validation').glob('*.356a')
+    for row in ipc.read_text(encoding='ascii').splitlines():
         if row[:3] not in ('317','327'):
             continue
         x,y = (int(q)*0.00254 for q in (row[42:49],row[50:57]))
+        assert row[39:41] in ('00','01','02')
+        if row[39:41] == '00':
+            # Match by center, allowing IPC rounding to 0.1 mil.
+            matches = [p for p in holes if math.dist(p,(x,y)) < 0.004]
+            assert len(matches) == 1, ('unmatched or duplicate PTH hole', row)
+            holes.remove(matches[0])
         yield (round((25.75-y)*s), round((1+x)*s)), row[3:20].strip(), row[20:31].strip(), row[39:41]
+    assert not holes, ('unmatched PTH centers', holes)
 
 
 def main():
@@ -50,9 +74,12 @@ def main():
     both = [layer(side) for side in 'TB']
     by_net, by_island = defaultdict(set), defaultdict(set)
     uf = UnionFind()
-    num = nc = 0
+    num = nc = vias = 0
     for (y,x),net,ref,layer_id in samples():
         num += 1
+        if ref.startswith('VIA '):
+            assert layer_id == '00', ref
+            vias += 1
         layers = [0,1] if layer_id=='00' else [int(layer_id)-1]
         points = [(n,int(both[n][y,x])) for n in layers]
         assert all(k[1] for k in points), (net,ref,points)
@@ -68,8 +95,9 @@ def main():
         by_island[islands.pop()].add(net)
     for key,names in by_island.items():
         assert len(names)==1, ('possible short', key, names)
-    assert (num,nc,len(by_net))==(617,49,127)
-    print('PASS: 617 copper samples; 78 nets + 49 separate NC pins; no sampled opens or shorts')
+    assert (num - vias, nc, len(by_net)) == (391, 49, 121)
+    print(f'PASS: {num} copper samples (391 pads + {vias} drilled vias); '
+          '72 nets + 49 separate NC pins; no sampled opens or shorts')
 
 
 if __name__ == '__main__':

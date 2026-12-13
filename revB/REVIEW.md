@@ -37,7 +37,7 @@ python -B check_layers.py
 python -B check_clearance.py --eps 0.000025 --minimum 1.0
 ~~~
 
-若重导同一版 PCB1，使用 `python -B finish_gerber.py raw.zip matching.356a new.zip` 处理原始 Gerber 与配套 IPC，不能对成品包重复运行。已用原始导出复做，11 个文件解包后逐字节一致。脚本针对本版的位号、孔数、布局和导出格式，设计变更后必须重新审查规则、网表、BOM/CPL、坐标、散列和所有测试结果。
+若重导同一版 PCB1，使用 `python -B finish_gerber.py raw.zip matching.356a new.zip` 处理原始 Gerber 与配套 IPC，不能对成品包重复运行。本次仅更新顶层丝印，重新导出的其它层图形及钻孔程序均与原版 B.2 一致。交付包保留原有其余 10 个文件的字节；重导时请按几何图形复核，时间戳和光圈编号可能变化。脚本针对本版的位号、孔数、布局和导出格式，设计变更后必须重新审查规则、网表、BOM/CPL、坐标、散列和所有测试结果。
 
 ## 首件放行清单
 

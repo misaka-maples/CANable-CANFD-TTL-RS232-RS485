@@ -49,11 +49,6 @@
     "name": "LED11($1I3523)"
    },
    {
-    "primitiveId": "e4129",
-    "sheet": "60cbb45a656a4726a4cca73047d56423",
-    "name": "U37($1I4063)"
-   },
-   {
     "primitiveId": "e6423",
     "sheet": "60cbb45a656a4726a4cca73047d56423",
     "name": "J1($1I6357)"

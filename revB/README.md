@@ -1,8 +1,24 @@
-# CANable Rev B.1 · 首件试制
+# CANable Rev B.2 · 首件试制
 
-**10P 端子的 TTL、RS232、RS485 均已直连，不用拨码选择串口。** 相比 Rev B，取消 SW1～SW3，只保留顶面的 SW4，用于 CAN 和 RS485 的 120 Ω 终端。底面不再有开关，但仍需双面贴装。
+**CN7 的 10 个脚位不变，TTL、RS232、RS485 常驻使能。** 不需要拨码选串口。全板只有顶面 SW4，用于 CAN 和 RS485 的终端电阻。三路串口共用一个 CH340C，**每次只接一种串口设备**。
 
-本目录基于 [原版 cd636c7](https://github.com/misaka-maples/CANable-CANFD-TTL-RS232-RS485/tree/cd636c7) 修改。请使用本目录的整套工程、BOM 和制造文件，不要混用根目录原版、旧 Rev B 或旧焊接地图。尚未实物通电、外壳试装、EMC、耐压或批量工艺验证，**不代表量产签核**。
+本版重新布线以拉开 TTL 与现场侧的铜距，换用稳压隔离电源，并配套新外壳和五点 SWD 工装。详见 [改动与复审](REVIEW.md)。**只供少量首件验证，未实物通电、烧录或试装。** 不要混用仓库根目录的原版工程、焊接地图、外壳或任何旧版制造文件。
+
+## 先确定采购与工艺
+
+1. **U37 单独采购 [TRACO POWER TMR 0511](power.md)**，BOM 中故意不填嘉立创料号。新封装缺 4 脚，方向按 1 脚标识。原 1 W 模块和 B0505S-2WR3 均不可直替。CN7 指定 C430562，卧式向右插拔。两件都要装。
+2. 双面贴装后焊插件。板厂只做贴片时上传 **SMT 两表**，另安排 CN7、U37 插装，勿重复贴装。J1 是带通孔外壳脚的混装 USB-C 座，**先与板厂确认外壳脚槽焊接、锡膏量和补焊工序**。按厂端拼板方案加工艺边和定位点。
+3. **烧录前准备适配 STM32G431C8T6 的内部时钟固件和 SWD 探针**，不要预设 USB DFU 一定可用。本目录不含已验证的固件。先按 [首件放行清单](REVIEW.md#首件放行清单) 验证，勿直接批量投产。
+
+| 用途 | 交付文件 | 说明 |
+|---|---|---|
+| 改板 | [嘉立创 EDA 专业版工程](eda/CANable-RevB.eprj3) | 下载完整目录。4.1.128 打开 CANable-RevB.2 → Board1 → PCB1；文件名沿用 Rev B。旧“外壳挡板”不参与制板 |
+| PCB / 钢网 | [Gerber.zip](fab/Gerber.zip) | 80 × 49.5 mm，双层，建议 FR-4、厚 1.6 mm、外层 1 oz；沿 GKO 中心线加工，含 PTH、NPTH 和双面锡膏。不要用未经处理的原生导出替代 |
+| 完整装配 | [BOM](fab/BOM.csv) · [CPL](fab/CPL.csv) · [不装件](fab/Not_fitted.csv) | 31 种、85 件（顶面 77 / 底面 8）；坐标单位 mm，原点在左板边中点，+Y 向上，底面不要再次镜像 |
+| 仅贴片工序 | [BOM-SMT](fab/BOM-SMT.csv) · [CPL-SMT](fab/CPL-SMT.csv) | 29 种、83 件，含 J1，不含 CN7、U37。X3、C51、C52 不装，TP1 是测试焊盘 |
+| 电测 | [IPC-D-356A](validation/RevB.356a) · [连接表](validation/pins.json) · [SHA-256](SHA256SUMS.txt) | 本版专用；优先做裸板飞针，确认隔离两侧无意外导通 |
+| 外壳 | [加工与安装说明](enclosure/README.md) · [装配 STEP](enclosure/CANable_CANFD_Assembly.step) | 双片打印，顶面预留 SW4 和 SWD 窗口；按说明打印上下壳各一件，不要打印装配参考体 |
+| 首刷 | [烧录与回读](boot/BOOT.md) · [供电验收](power.md) | TP1 从左到右：VCC（参考）、SWDIO、SWCLK、GND、NRST；不要用探针给板子反向供电 |
 
 ## 接线与使用
 
@@ -30,42 +46,17 @@ CN7 的 1 脚是 CANL，收发方向以本板为准。CAN 可单独使用，也�
 | 1 · CAN | R45（120 Ω）跨接 CN7 的 1、2 脚 | 断开本板 CAN 终端 |
 | 2 · RS485 | R40（120 Ω）跨接 CN7 的 3、4 脚 | 断开本板 RS485 终端，收发与偏置仍接通 |
 
-两个拨位互相独立。RS485 的 R41、R42 不随 SW4 断开，接入已有偏置的网络时应核对总偏置和空闲差分电压。开关型号为 [C&K TDA02H0SB1R](https://www.littelfuse.com/assetdocs/littelfuse-ck-dip-tda-series-datasheet?assetguid=64af3702-c5de-4e46-848e-afcd91f9180f)。SW4 顶面中心为 X = 64.008 mm、Y = −9.144 mm，旋转 90°。旧外壳没有拨码窗口，须开壳切换，装壳前核实上盖及端子净空。
+两个拨位互相独立。RS485 的 R41、R42 不随 SW4 断开，接入已有偏置的网络时应核对总偏置和空闲差分电压。开关型号为 [C&K TDA02H0SB1R](https://www.littelfuse.com/assetdocs/littelfuse-ck-dip-tda-series-datasheet?assetguid=64af3702-c5de-4e46-848e-afcd91f9180f)。SW4 顶面中心为 X = 64.008 mm、Y = −9.144 mm，旋转 90°。PCB 顶视、USB 在左时，1 脚在右下，ON 朝 USB；装配不可旋转 180°。新上盖已开窗。
 
-## 文件与下单
+## 贴装参考
 
-| 用途 | 文件 | 说明 |
-|---|---|---|
-| 编辑 | [CANable-RevB.eprj3](eda/CANable-RevB.eprj3) | 文件名沿用 Rev B，工程名为 CANable-RevB.1。请下载完整目录，用嘉立创 EDA 专业版 4.1.128 打开 Board1 → PCB1，勿将外壳挡板一起制板 |
-| PCB / 钢网 | [Gerber.zip](fab/Gerber.zip) | 80 × 49.5 mm，双层；建议 FR-4、厚 1.6 mm、外层 1 oz。沿 GKO 中心线加工，含 PTH、NPTH 和双面锡膏层 |
-| 装配 | [BOM](fab/BOM.csv) · [CPL](fab/CPL.csv) · [不装件](fab/Not_fitted.csv) | 隔离、内部时钟配置。31 种物料，实装 85 件（顶面 77 / 底面 8），含 CN7、U37 插件和 J1 混装。坐标单位 mm，原点在板左边中点，向上为正；底面坐标勿自行再镜像 |
-| 电测 | [IPC-D-356A](validation/RevB.356a) · [连接表](validation/pins.json) | IPC 文件头沿用 CANable-RevB 和 REV A；请根据 SW4 的位置及本版校验和识别版本 |
-| 复核 | [PCB DRC](validation/pcb-drc.json) · [飞线](validation/ratlines.json) · [原理图 ERC](validation/schematic-erc.json) | 原生检查报告、[基线哈希](validation/base.json)、[本版哈希](SHA256SUMS.txt) |
+以下是最终 Gerber 的渲染图，未扣除钻孔。底面按焊接视角显示。
 
-**下单前在板厂 CAM 和贴片预览复核。** 板边 USB-C、10P 直插端子和安装孔位置保留。两面贴片，使用拼板工艺边及厂端定位点；检查 U5 的 45°、J1 的 270°、各 IC 和 LED 极性、SW4 的 1 脚及端子进线方向。按厂端要求安排插件工序。先做少量首件，不采用未经核对的替料。
-
-![顶面，Gerber 渲染，未扣钻孔](fab/T.png)
-![底面，镜像为焊接视角，未扣钻孔](fab/B.png)
+![PCB1 顶面](fab/T.png)
+![PCB1 底面](fab/B.png)
 
 ## 保留的电路改进
 
 - **接口保护：** 取消原版 D1～D4 单向 SMBJ。D16 用 [PESD15VL2BT,215](https://assets.nexperia.com/documents/data-sheet/PESD15VL2BT.pdf) 保护 RS232 两根双极性信号；D17 用 SM712（东沃 C293966）保护 RS485 A/B；D15 在 J1 上游 USB DM/DP 增加 ESD 保护。未做抗扰度认证。
 - **RS485：** R54（10 kΩ）将 U26 RO 上拉至 A5V，避免 [SP485E](https://www.maxlinear.com/ds/sp481e_sp485e.pdf) 禁止接收时 U32 输入悬空。R41、R42 各 470 Ω；仅考虑 5 V、两个并联的 120 Ω 终端和本板一组偏置时，静态差分估算为 5 × 60 / (940 + 60) = 0.30 V。保留 Q7 自动方向和 R38/R39；逻辑高依赖总线偏置恢复，长线及实际负载下的速率须实测。
-- **电源：** C56 10 µF、C57/C58 各 100 nF 补充 VCC 储能和去耦。R55/R56 各 470 Ω 并联，5 V 时约增加 21 mA / 106 mW 预载。U37 仍为 **1 W 非稳压** 模块，预载不能替代稳压；三路串口均参与发送，需检查并发电流和 A5V 波形。
-- **封装与调试：** U24 按 [TI TXS0102 DCU0008A](https://www.ti.com/lit/ds/symlink/txs0102.pdf) 采用 VSSOP-8 焊盘（0.30 × 0.85 mm，间距 0.50 mm，排距 3.10 mm）。TP1 为 SWD 探针焊盘，1～4 脚依次 VCC、SWDIO、SWCLK、GND；不装排针。
-- **装配限制：** R48～R53 是跨隔离旁路，严禁装配。隔离器按 BOM 装 ADuM1201CRZ。K1～K4 是安装孔。X3、C51、C52 默认不装；固件须使用内部时钟，并适配 STM32G431C8、PB8/PB9 和本板 LED 定义。未随附或验证固件。
-
-## 检查结果及复验
-
-1. 文件格式可用嘉立创 CLI `format validate` 分别检查原理图和 PCB1。在副本导入变更、重铺铜、保存、关闭并重开后，PCB DRC 0 违规、0 失败项，飞线 0。网表对比：两侧 99 个器件、315 个已连接引脚键和 72 个网络一致。
-2. 原理图 ERC：0 错误，保留 1 组 ATTRMATCHCODE 警告（下列 11 个位号）。器件库匹配不等于实物验证。特别核对 U24 的 DCU 焊盘、U27 封装、Q5～Q7 的 1=B、2=E、3=C（C364313 现名 S8550，工程名 S8550-2TY）、LED8～LED11 阴极、U37 的 1=GND、2=5V、3=AGND、4=A5V，以及 J1 柱位。器件库来源：[嘉立创 EDA](https://lceda.cn/) / [EasyEDA](https://easyeda.com/)。
-3. 制造包保留铜层、阻焊、外形和完整的 PTH/NPTH。重复的 via-only 文件不作为第二次钻孔程序。重新导出时须裁去板外丝印，从顶层钢网去掉 R48～R53、X3、C51、C52、TP1 的 24 个开口，不能直接使用默认 BOM 和钢网。最终顶层 303、底层 18 个开口；J1 相邻同网电源脚成对共用开口，外壳脚有锡膏。
-4. 在本目录运行 `python verify.py` 复核哈希、已保存检查记录、关键网络、IPC、装配清单和层文件。`python check_copper.py` 从 Gerber 铜层独立栅格化（80 px/mm），按 IPC 通孔跨层连接。检查范围：391 个焊盘和 221 个过孔，共 612 个中心采样点，涉及 72 个网络和 49 个独立的 NC 引脚。依赖 gerbonara 1.6.3、resvg-py 0.5.0、numpy、Pillow、opencv-python。不检查钻孔后孔壁、线宽/间距、阻抗和实际器件功能，不能替代厂端 DFM 和飞针。
-
-## 首件放行记录（尚未实测）
-
-- [ ] 断电检查极性、虚焊、桥连和不装件。确认 GND 与 AGND、5V 与 A5V 无直连。检查 SW4 两个拨位能分别接入 R45 和 R40（均为 120 Ω）；RS485 偏置与收发器仍接在总线上，端子间总阻值不必恰好为 120 Ω。
-- [ ] 限流供电，从待机到发送、CAN 与串口并发，检查 USB 电流、VCC、3.3V、A5V 上下电峰值与纹波。A5V 须满足所有负载的共同工作范围（重点检查 4.75～5.25 V），U37 持续负载不得超过额定 200 mA。超限即停止，勿批量装配。
-- [ ] Type-C 正反插检查 Hub、CH340C 和 MCU 枚举。用 SWD 验证复位、固件、PB8 启动配置和断电重启。
-- [ ] 每次只接一种串口：分别做 TTL、RS232 回环及 RS485 双机双终端测试。用合适的隔离测量方式检查三路共同发送、空闲电平、485 方向切换及误码，不要用共地探头跨接隔离两侧。
-- [ ] CAN 经典帧、FD 双节点和 CAN 与单路串口并发测试；按固件与线缆确认速率上限，验证温升、断插及外壳试装。通过实际用途要求的 ESD、EMC 和隔离试验后再另行量产评审。
+- **封装与去耦：** U24 按 [TI TXS0102 DCU0008A](https://www.ti.com/lit/ds/symlink/txs0102.pdf) 使用 VSSOP-8 焊盘。C56 为 10 µF，C57、C58 各 100 nF。U8、U35 按 BOM 安装 ADuM1201CRZ，不跨接两侧。

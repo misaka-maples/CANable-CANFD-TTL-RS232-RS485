@@ -6,3 +6,6 @@ validation/*.356a -diff
 *.md text eol=lf
 *.py text eol=lf
 *.txt text eol=lf
+enclosure/*.step -text -diff
+enclosure/*.stl -text -diff
+enclosure/*.png -text -diff

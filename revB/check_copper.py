@@ -95,9 +95,9 @@ def main():
         by_island[islands.pop()].add(net)
     for key,names in by_island.items():
         assert len(names)==1, ('possible short', key, names)
-    assert (num - vias, nc, len(by_net)) == (391, 49, 121)
-    print(f'PASS: {num} copper samples (391 pads + {vias} drilled vias); '
-          '72 nets + 49 separate NC pins; no sampled opens or shorts')
+    assert (num - vias, vias, nc, len(by_net)) == (355, 201, 52, 124)
+    print(f'PASS: {num} copper samples (355 pads + {vias} drilled vias); '
+          '72 nets + 52 separate NC pins; no sampled opens or shorts')
 
 
 if __name__ == '__main__':

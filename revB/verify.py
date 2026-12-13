@@ -1,4 +1,4 @@
-"""Check the isolated Rev B.1 build. Run python verify.py (Python 3.10+).
+"""Check the isolated Rev B.2 build. Run python verify.py (Python 3.10+).
 
 A standard-library check of released data, not a replacement for EDA DRC.
 """
@@ -12,7 +12,7 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parent
 FAB = ROOT / 'fab'
 REPORT = ROOT / 'validation'
-OMIT = set('K1 K2 K3 K4 TP1 R48 R49 R50 R51 R52 R53 X3 C51 C52'.split())
+OMIT = set('TP1 X3 C51 C52'.split())
 
 
 def load(name):
@@ -44,10 +44,23 @@ def check_assembly(pins):
     for item in bom:
         names = item['Designator'].split(',')
         assert len(names) == len(set(names)) == int(item['Quantity'])
-        assert not fitted.intersection(names) and re.fullmatch(r'C\d+', item['LCSC Part #'])
+        assert not fitted.intersection(names)
+        if names == ['U37']:
+            assert item['Manufacturer Part'] == 'TMR 0511' and not item['LCSC Part #']
+            assert item['Footprint'] == 'SIP7_TMR0511_21.8x9.1_P2.54'
+        else:
+            assert re.fullmatch(r'C\d+', item['LCSC Part #'])
         fitted.update(names)
         item_by_ref.update(dict.fromkeys(names, item))
     assert len(cpl) == len(fitted) == 85
+    assert len(bom) == 31
+    for filename, data in [('BOM', bom), ('CPL', cpl)]:
+        smt = table(filename+'-SMT.csv')
+        assert smt == [item for item in data if item['Designator'] not in {'CN7', 'U37'}]
+        assert len(smt) == (29 if filename == 'BOM' else 83)
+    assert item_by_ref['C59']['Comment'] == '100nF' and item_by_ref['C60']['Comment'] == '10uF'
+    assert item_by_ref['CN7']['LCSC Part #'] == 'C430562'
+    assert item_by_ref['U8']['LCSC Part #'] == item_by_ref['U35']['LCSC Part #'] == 'C660261'
     assert {r for r in pins if r.startswith('SW')} == {'SW4'}
     assert item_by_ref['SW4']['Manufacturer Part'] == 'TDA02H0SB1R'
     for ref, value in {'R40':'120R', 'R45':'120R', 'R41':'470R', 'R42':'470R',
@@ -72,8 +85,8 @@ def check_nets(pins):
         'R40': 'RT_B 485B', 'R45': 'CAN_RT CANL', 'R54': 'OR_485 A5V',
         'R41': 'AGND BB', 'R42': 'BA A5V', 'F2': 'BB 485B', 'F3': 'BA 485A',
         'D15': 'USB_HOST_DM USB_HOST_DP GND', 'D16': '232_RX 232_TX AGND',
-        'D17': '485B 485A AGND', 'TP1': 'VCC SWDIO SWCLK GND',
-        'U37': 'GND 5V AGND A5V', 'R55': 'A5V AGND', 'R56': 'A5V AGND',
+        'D17': '485B 485A AGND', 'TP1': 'VCC SWDIO SWCLK GND NRST',
+        'C59': '5V GND', 'C60': 'A5V AGND',
         'C56': 'VCC GND', 'C57': 'VCC GND', 'C58': 'VCC GND',
         'U24': 'CC_RX GND 3.3V TTL_RX TTL_TX 3.3V 5V CH340C_TX',
         'U8': '5V ADUM_RX CH340C_TX GND AGND A_TX A_RX A5V',
@@ -81,6 +94,10 @@ def check_nets(pins):
         'U33': 'ADUM_RX CC_RX GND CH340C_RX 5V',
         'U4': 'B_TX AGND A5V B_RX A5V CANL CANH STB',
     }
+    assert pins['U37'] == {'1':'GND','2':'5V','6':'A5V','7':'AGND'}
+    assert pins['U5']['7'] == 'NRST'
+    deleted = set('SW1 SW2 SW3 R48 R49 R50 R51 R52 R53 R55 R56 K1 K2 K3 K4'.split())
+    assert not deleted.intersection(pins)
     for ref, labels in expected.items():
         assert pins[ref] == {str(i): n for i, n in enumerate(labels.split(), 1)}, ref
     assert pins['U5']['37'] == 'SWDIO' and pins['U5']['38'] == 'SWCLK'
@@ -105,6 +122,8 @@ def check_nets(pins):
         assert taps == set(endpoints), (net, taps)
 
     ipc = {}
+    sip = set()
+    probes = set()
     switch_pads = {'1': (26700, -3850), '2': (26700, -3350),
                    '3': (23700, -3350), '4': (23700, -3850)}  # 0.1 mil
     (ipc_file,) = REPORT.glob('*.356a')
@@ -112,14 +131,25 @@ def check_nets(pins):
         if not row.startswith(('317', '327')):
             continue
         net, ref, num = row[3:20].strip(), row[20:26].strip(), row[27:31].strip()
-        assert ref not in {'SW1', 'SW2', 'SW3'}, row
+        assert ref not in deleted, row
+        if ref == 'U37':
+            assert num in '1235678' and len(num) == 1 and num not in sip
+            assert row.startswith('317') and 'D0394PA00' in row and 'X0630' in row
+            assert (int(row[42:49]), int(row[50:57])) == (12600 + 1000*(int(num)-1), 6300)
+            assert net == pins['U37'].get(num, 'N/C')
+            sip.add(num)
+        if ref == 'TP1':
+            assert row.startswith('327') and row[39:41] == '01' and num not in probes
+            assert (int(row[42:49]), int(row[50:57])) == (4500 + 1000*(int(num)-1), -7500)
+            probes.add(num)
         if ref == 'SW4':
             assert row[39:41] == '01', row
             assert (int(row[42:49]), int(row[50:57])) == switch_pads[num], row
         if ref != 'VIA' and net != 'N/C':
             assert ipc.setdefault((ref, num), net) == net
+    assert sip == set("1235678") and probes == set("12345")
     flat = {(r, p): n for r, mapping in pins.items() for p, n in mapping.items()}
-    assert (len(pins), len(flat), len(set(flat.values()))) == (99, 315, 72)
+    assert (len(pins), len(flat), len(set(flat.values()))) == (89, 300, 72)
     assert flat == ipc, (flat.items() ^ ipc.items())
     print(f'IPC-D-356A: {len(flat)} pin keys, {len(set(flat.values()))} nets OK')
 
@@ -136,6 +166,9 @@ def check_fab():
             if suffix in ('GTP', 'GBP'):
                 count = data.count(b'G36*') + data.count(b'D03*')
                 assert count == (303 if suffix == 'GTP' else 18), (suffix, count)
+        npth = z.read('Drill_NPTH_Through.DRL').decode('ascii').split('T02\n')[-1]
+        assert set(npth.splitlines()[:4]) == {f'X{x}Y{y}' for x in (4.0, 76.0) for y in (20.75,-20.75)}
+        assert b'T02C3.17500' in z.read('Drill_NPTH_Through.DRL')
     print('Gerber: both sides, outline, PTH + NPTH, 303 + 18 paste apertures')
 
 
@@ -143,6 +176,14 @@ if __name__ == '__main__':
     if not __debug__:
         raise SystemExit('Use Python without -O')
     check_files()
+    report = load('clearance.json')
+    for file in (FAB/'Gerber.zip', REPORT/'RevB.356a'):
+        assert hashlib.sha256(file.read_bytes()).hexdigest() == report['input_sha256'][file.name]
+    assert not report['unknown_refs'] and report['probe_count'] == 556
+    for k in 'TB':
+        level = report['layers'][k]
+        assert level['counts']['?'] == 0 and level['UF'][0]['mm'] >= 1.0
+        print(k, 'saved minimum cross-domain gap (mm):', level['UF'][0]['mm'])
     netlist = load('pins.json')
     check_assembly(netlist)
     check_nets(netlist)

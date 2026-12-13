@@ -46,7 +46,7 @@ R39,58.039mm,-5.842mm,Top,180
 R41,58.039mm,-3.302mm,Top,0
 R42,58.039mm,-7.112mm,Top,180
 Q7,48.514mm,1.524mm,Top,0
-C49,21.209mm,-17.399mm,Top,270
+C49,20.32mm,-17.094mm,Top,270
 C50,25.019mm,-17.399mm,Top,270
 R44,55.88mm,-12.446mm,Top,180
 R45,66.802mm,-14.605mm,Bottom,270
@@ -59,7 +59,7 @@ D13,11.938mm,-9.906mm,Top,0
 CN7,75mm,0mm,Top,90
 F2,70.993mm,-4.699mm,Top,270
 F3,70.993mm,-9.398mm,Top,90
-U37,40mm,17.397mm,Top,0
+U37,40.894mm,16.002mm,Top,0
 J1,4mm,0mm,Top,270
 R1,8.763mm,2.54mm,Top,90
 R2,8.763mm,-2.54mm,Top,270
@@ -76,11 +76,11 @@ U38,14.986mm,-2.032mm,Top,90
 SW4,64.008mm,-9.144mm,Top,90
 D15,5.537mm,0mm,Bottom,0
 D16,69.469mm,0mm,Top,0
-D17,69.596mm,-6.833mm,Bottom,0
+D17,68.529mm,-6.833mm,Bottom,0
 R40,63.246mm,-7.468mm,Bottom,180
 R54,51.816mm,-1.575mm,Bottom,0
 C56,13.335mm,-12.7mm,Bottom,90
 C57,23.495mm,-3.302mm,Bottom,90
 C58,15.24mm,-7.62mm,Bottom,180
-R55,49.403mm,-21.844mm,Top,270
-R56,52.07mm,-21.844mm,Top,270
+C59,34.544mm,8.444mm,Top,270
+C60,44.704mm,8.444mm,Top,270

@@ -1,0 +1,10 @@
+{
+  "git_commit": "cd636c7c7d244d2b54a2a10259a02fc45c8bd45b",
+  "git_blob_sha256": {
+    "CANable-TTL-RS232-RS485.eprj3": "fceacec7e967b635bd62e8a80388a4b1918c3909b5c17cb91ae289d04f7467ad",
+    "sch/Schematic1/P1.esch2": "5636c7f6d0118cac599f20dc82cd99200c25baa3ee6334d3d49b6c02c32fa2cd",
+    "pcb/PCB1.epcb2": "cbc2078ec26923a9b2de58f7af3404390f395aea100e3e49e947c1cc672826af",
+    "CANable_CANFD_BOM.csv": "a560acb6b53e02d63c9d4a240052879ab3436055c67ef211161f289e6e5eb8a8",
+    "CANable_CANFD_PCB1_Gerber.zip": "0606c5ddc13ed247de20337a5e4285738cda9e167ae57157919954088452d274"
+  }
+}

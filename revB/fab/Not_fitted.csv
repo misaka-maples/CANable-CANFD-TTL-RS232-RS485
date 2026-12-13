@@ -1,0 +1,15 @@
+﻿Designator,Description,Reason
+C51,22pF,HSI build
+C52,22pF,HSI build
+K1,125 X 300,mechanical or test land
+K2,125 X 300,mechanical or test land
+K3,125 X 300,mechanical or test land
+K4,125 X 300,mechanical or test land
+R48,0R/NC,isolation bypass
+R49,0R/NC,isolation bypass
+R50,0R/NC,isolation bypass
+R51,0R/NC,isolation bypass
+R52,0R/NC,isolation bypass
+R53,0R/NC,isolation bypass
+TP1,SWD,mechanical or test land
+X3,8MHz,HSI build

@@ -1,5 +1,7 @@
 # CANable-CANFD-TTL-RS232-RS485（隔离型四合一调试器）
 
+> **[Rev B 首件试制版](revB/README.md)**：开关、供电、ESD、BOM 和制造文件均在 `revB/`。根目录工程、焊接地图、外壳和 Gerber 仍为原版，不要混用。
+
 基于立创开源硬件平台 `aperxman` 原版设计的二次升级版本：单 Type-C 正反插同时使用（`SL2.1A` USB Hub 分线）、主控升级为 **STM32G431 CAN-FD**（向下兼容经典 CAN 2.0）、全隔离电源与高速数字信号隔离，并集成了 **CAN-FD / TTL / RS232 / RS485** 四合一接口与工业级防护。
 
 ![PCB Layout Preview](docs/pcb_layout.png)

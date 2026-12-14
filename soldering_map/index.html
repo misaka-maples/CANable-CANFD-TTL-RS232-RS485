@@ -424,6 +424,80 @@
       color: #94a3b8;
     }
 
+    .pkg-diagram-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 8px;
+      background-color: #0b1120;
+      border: 1px solid #1e293b;
+    }
+    .pkg-diagram-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .pkg-diagram-title-wrap {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pkg-diagram-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #f8fafc;
+    }
+    .pkg-diagram-meta {
+      font-size: 11.5px;
+      color: #94a3b8;
+    }
+    .pkg-legend-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    .pkg-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .pkg-legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+    .pkg-diagram-wrap {
+      width: 100%;
+      overflow-x: auto;
+      display: flex;
+      justify-content: center;
+      background: radial-gradient(circle at center, #0f1c2e 0%, #090f1d 100%);
+      border-radius: 6px;
+      border: 1px solid #17253b;
+      padding: 8px;
+    }
+    .pkg-diagram-svg {
+      width: 100%;
+      max-width: 720px;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+    .pkg-pin-hit {
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .pkg-pin-hit:hover {
+      opacity: 0.86;
+    }
+
     .sidebar-card {
       display: flex;
       flex-direction: column;
@@ -1205,6 +1279,24 @@
             <div class="insp-box">
               <div class="insp-box-title">实操焊接要点</div>
               <div id="inspTip" class="insp-box-body tip"></div>
+            </div>
+          </div>
+          <div id="pkgDiagramBox" class="pkg-diagram-box">
+            <div class="pkg-diagram-head">
+              <div class="pkg-diagram-title-wrap">
+                <span class="pkg-diagram-title">📐 封装引脚定义放大图（按当前板面真实方向绘制）</span>
+                <span id="pkgDiagramMeta" class="pkg-diagram-meta mono"></span>
+              </div>
+              <div class="pkg-legend-bar">
+                <span class="pkg-legend-item"><span class="pkg-legend-dot" style="background:#38bdf8"></span>数据/信号</span>
+                <span class="pkg-legend-item"><span class="pkg-legend-dot" style="background:#f59e0b"></span>电源(5V/3.3V)</span>
+                <span class="pkg-legend-item"><span class="pkg-legend-dot" style="background:#22c55e"></span>地(GND/AGND)</span>
+                <span class="pkg-legend-item"><span class="pkg-legend-dot" style="background:#475569"></span>空脚(NC)</span>
+                <span class="muted">（点击引脚可在主图高亮点位）</span>
+              </div>
+            </div>
+            <div class="pkg-diagram-wrap">
+              <svg id="pkgDiagramSvg" class="pkg-diagram-svg" xmlns="http://www.w3.org/2000/svg"></svg>
             </div>
           </div>
         </section>
@@ -2576,6 +2668,656 @@
       return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
+    const CHIP_PIN_FUNCS = {
+      U38: {
+        1:'DM4(NC)', 2:'DP4(NC)', 3:'DM3(NC)', 4:'DP3(NC)',
+        5:'DM2(→CH340)', 6:'DP2(→CH340)', 7:'DM1(→STM32)', 8:'DP1(→STM32)',
+        9:'DM(←J1 D-)', 10:'DP(←J1 D+)', 11:'VDD5(5V)', 12:'GND',
+        13:'VDD33(3.3V滤波)', 14:'VDD18(1.8V滤波)', 15:'XOUT(NC)', 16:'XIN(接地启12M)'
+      },
+      U27: {
+        1:'GND', 2:'TXD', 3:'RXD', 4:'V3(3.3V电容)',
+        5:'UD+(DP)', 6:'UD-(DM)', 7:'XI(NC)', 8:'XO(NC)',
+        9:'CTS#(NC)', 10:'DSR#(NC)', 11:'RI#(NC)', 12:'DCD#(NC)',
+        13:'DTR#(NC)', 14:'RTS#(NC)', 15:'R232(NC)', 16:'VCC(5V)'
+      },
+      U4: {
+        1:'TXD', 2:'GND(AGND)', 3:'VCC(A5V)', 4:'RXD',
+        5:'VIO(A5V)', 6:'CANL', 7:'CANH', 8:'S(静音/STB)'
+      },
+      U8: {
+        1:'VDD1(5V)', 2:'VOA(输出)', 3:'VIB(输入)', 4:'GND1',
+        5:'GND2(AGND)', 6:'VOB(输出)', 7:'VIA(输入)', 8:'VDD2(A5V)'
+      },
+      U35: {
+        1:'VDD1(VCC)', 2:'VOA(输出)', 3:'VIB(输入)', 4:'GND1',
+        5:'GND2(AGND)', 6:'VOB(输出)', 7:'VIA(输入)', 8:'VDD2(A5V)'
+      },
+      U26: {
+        1:'RO(接收)', 2:'/RE(使能)', 3:'DE(使能)', 4:'DI(发送)',
+        5:'GND(AGND)', 6:'A(485A)', 7:'B(485B)', 8:'VCC(A5V)'
+      },
+      U20: {
+        1:'C1+', 2:'V+(倍压)', 3:'C1-', 4:'C2+', 5:'C2-', 6:'V-(负压)',
+        7:'T2OUT(→232_TX)', 8:'R2IN(←232_RX)', 9:'R2OUT(收出)', 10:'T2IN(发入)',
+        11:'T1IN(NC)', 12:'R1OUT(NC)', 13:'R1IN(NC)', 14:'T1OUT(NC)',
+        15:'GND(AGND)', 16:'VCC(A5V)'
+      },
+      U24: {
+        1:'B2(CC_RX)', 2:'GND', 3:'VCCA(3.3V)', 4:'A2(TTL_RX)',
+        5:'A1(TTL_TX)', 6:'OE(3.3V)', 7:'VCCB(5V)', 8:'B1(CH_TX)'
+      },
+      U17: { 1:'VIN(5V)', 2:'GND', 3:'EN(5V)', 4:'BP(NC)', 5:'VOUT(VCC 3.3V)' },
+      U22: { 1:'VIN(5V)', 2:'GND', 3:'EN(5V)', 4:'BP(NC)', 5:'VOUT(3.3V)' },
+      U32: { 1:'IN_A(232)', 2:'IN_B(485)', 3:'GND(AGND)', 4:'OUT_Y(A_RX)', 5:'VCC(A5V)' },
+      U33: { 1:'IN_A(ADUM)', 2:'IN_B(TTL)', 3:'GND', 4:'OUT_Y(CH_RX)', 5:'VCC(5V)' },
+      D13: { 1:'IO1(DM)', 2:'IO2(DP)', 3:'GND' },
+      D14: { 1:'IO1(DM)', 2:'IO2(DP)', 3:'GND' },
+      D15: { 1:'IO1(HOST_DM)', 2:'IO2(HOST_DP)', 3:'GND' },
+      D6:  { 1:'CANL', 2:'CANH', 3:'GND(AGND)' },
+      D16: { 1:'IO1(232_RX)', 2:'IO2(232_TX)', 3:'GND(AGND)' },
+      D17: { 1:'IO1(485B)', 2:'IO2(485A)', 3:'GND(AGND)' },
+      Q5:  { 1:'B(基极)', 2:'E(发射极)', 3:'C(集电极)' },
+      Q6:  { 1:'B(基极)', 2:'E(发射极)', 3:'C(集电极)' },
+      Q7:  { 1:'B(基极)', 2:'E(发射极)', 3:'C(集电极)' },
+      CN7: {
+        1:'CANL', 2:'CANH', 3:'485A', 4:'485B', 5:'232_RX',
+        6:'232_TX', 7:'AGND', 8:'TTL_RX', 9:'TTL_TX', 10:'GND'
+      },
+      SW4: { 1:'CAN_RT(120R)', 2:'RT_B(120R)', 3:'485A', 4:'CANH' },
+      X3:  { 1:'OSC_OUT', 2:'GND', 3:'OSC_IN', 4:'GND' },
+      U5: {
+        1:'VBAT', 2:'PC13(NC)', 3:'PC14(NC)', 4:'PC15(NC)',
+        5:'PF0(OSC_IN)', 6:'PF1(OSC_OUT)', 7:'PG10(NRST)', 8:'PA0(TX_LED)',
+        9:'PA1(NC)', 10:'PA2(NC)', 11:'PA3(NC)', 12:'PA4(NC)',
+        13:'PA5(NC)', 14:'PA6(NC)', 15:'PA7(NC)', 16:'PB0(NC)',
+        17:'PB1(NC)', 18:'PB2(NC)', 19:'VSSA(GND)', 20:'VREF+',
+        21:'VDDA', 22:'PA8(NC)', 23:'VSS(GND)', 24:'VDD',
+        25:'PB10(NC)', 26:'PB11(NC)', 27:'PB12(NC)', 28:'PB13(NC)',
+        29:'PB14(NC)', 30:'PB15(NC)', 31:'PA9(NC)', 32:'PA10(NC)',
+        33:'PA11(USB_DM)', 34:'PA12(USB_DP)', 35:'VSS(GND)', 36:'VDD',
+        37:'PA13(SWDIO)', 38:'PA14(SWCLK)', 39:'PA15(RX_LED)', 40:'PB3(NC)',
+        41:'PB4(NC)', 42:'PB5(NC)', 43:'PB6(NC)', 44:'PB7(NC)',
+        45:'PB8(BOOT0/CAN_RX)', 46:'PB9(CAN_TX)', 47:'VSS(GND)', 48:'VDD'
+      }
+    };
+
+    function getPinNetMapForComponent(des) {
+      const map = {};
+      for (const [net, pins] of Object.entries(curNets())) {
+        pins.forEach(([d, p]) => {
+          if (d === des) map[String(p)] = net;
+        });
+      }
+      return map;
+    }
+
+    function classifyDiagramPin(net, funcText = '') {
+      const f = String(funcText || '');
+      if (!net) {
+        return { role: 'nc', fill: '#1e293b', stroke: '#475569', pillBg: '#0f172a', text: '#64748b' };
+      }
+      if (net === 'GND' || net === 'AGND') {
+        return { role: 'gnd', fill: '#14532d', stroke: '#22c55e', pillBg: 'rgba(34,197,94,0.16)', text: '#4ade80' };
+      }
+      if (POWER_NETS.has(net)) {
+        return { role: 'pwr', fill: '#78350f', stroke: '#f59e0b', pillBg: 'rgba(245,158,11,0.16)', text: '#fbbf24' };
+      }
+      if (/\(NC\)|空脚/.test(f)) {
+        return { role: 'nc', fill: '#1e293b', stroke: '#475569', pillBg: '#0f172a', text: '#64748b' };
+      }
+      return { role: 'sig', fill: '#0c4a6e', stroke: '#38bdf8', pillBg: 'rgba(56,189,248,0.16)', text: '#7dd3fc' };
+    }
+
+    function bindPinHit(el, net) {
+      if (!net) return;
+      el.classList.add('pkg-pin-hit');
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        focusedNet = (focusedNet === net) ? null : net;
+        renderConnPanel();
+        renderBoard();
+      });
+    }
+
+    function drawDiagramJ1(svg, pinNets, mir) {
+      const W = 720, H = 432;
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      const specs = [
+        { idx: 1,  kind: 'wide', tag: '①宽',  pin: 'A1/B12', net: 'GND',             func: 'GND (电源地·整脚)' },
+        { idx: 2,  kind: 'wide', tag: '②宽',  pin: 'A4/B9',  net: 'VBUS',            func: 'VBUS (USB 5V输入)' },
+        { idx: 3,  kind: 'fine', tag: '细1',  pin: 'B8',     net: null,              func: 'SBU2 (空脚 NC)' },
+        { idx: 4,  kind: 'fine', tag: '细2',  pin: 'A5',     net: pinNets['A5'] || null, func: 'CC1 (接R1 5.1K下拉)' },
+        { idx: 5,  kind: 'fine', tag: '细3',  pin: 'B7',     net: pinNets['B7'] || 'USB_HOST_DM', func: 'D- (USB_DM → U38.P9)', isUsb: true },
+        { idx: 6,  kind: 'fine', tag: '细4',  pin: 'A6',     net: pinNets['A6'] || 'USB_HOST_DP', func: 'D+ (USB_DP → U38.P10)', isUsb: true },
+        { idx: 7,  kind: 'fine', tag: '细5',  pin: 'A7',     net: pinNets['A7'] || 'USB_HOST_DM', func: 'D- (USB_DM → U38.P9)', isUsb: true },
+        { idx: 8,  kind: 'fine', tag: '细6',  pin: 'B6',     net: pinNets['B6'] || 'USB_HOST_DP', func: 'D+ (USB_DP → U38.P10)', isUsb: true },
+        { idx: 9,  kind: 'fine', tag: '细7',  pin: 'A8',     net: null,              func: 'SBU1 (空脚 NC)' },
+        { idx: 10, kind: 'fine', tag: '细8',  pin: 'B5',     net: pinNets['B5'] || null, func: 'CC2 (接R2 5.1K下拉)' },
+        { idx: 11, kind: 'wide', tag: '⑪宽',  pin: 'B4/A9',  net: 'VBUS',            func: 'VBUS (USB 5V输入)' },
+        { idx: 12, kind: 'wide', tag: '⑫宽',  pin: 'B1/A12', net: 'GND',             func: 'GND (电源地·整脚)' }
+      ];
+
+      const bodyX = mir ? 495 : 75;
+      const bodyW = 148;
+      const bodyY = 58, bodyH = 316;
+      const padX  = mir ? (bodyX - 36) : (bodyX + bodyW);
+      const padW  = 36;
+
+      // Connector housing + shell lugs
+      svg.appendChild(createSvgEl('rect', {
+        x: bodyX, y: bodyY, width: bodyW, height: bodyH, rx: 6,
+        fill: '#1e293b', stroke: '#94a3b8', 'stroke-width': 2
+      }));
+      const plugX = mir ? bodyX + bodyW - 14 : bodyX - 18;
+      svg.appendChild(createSvgEl('rect', {
+        x: plugX, y: bodyY + 18, width: 32, height: bodyH - 36, rx: 4,
+        fill: '#334155', stroke: '#cbd5e1', 'stroke-width': 1.5
+      }));
+      const dirLbl = createSvgEl('text', {
+        x: bodyX + bodyW / 2, y: bodyY + bodyH / 2 - 6,
+        fill: '#e2e8f0', 'font-size': 13.5, 'font-weight': '700', 'text-anchor': 'middle'
+      });
+      dirLbl.textContent = '16P Type-C 母座';
+      svg.appendChild(dirLbl);
+      const sideLbl = createSvgEl('text', {
+        x: bodyX + bodyW / 2, y: bodyY + bodyH / 2 + 16,
+        fill: '#38bdf8', 'font-size': 11.5, 'text-anchor': 'middle'
+      });
+      sideLbl.textContent = mir ? '插口朝右 →' : '← 插口朝左（正视图）';
+      svg.appendChild(sideLbl);
+
+      [[bodyX + 18, bodyY - 12], [bodyX + bodyW - 38, bodyY - 12], [bodyX + 18, bodyY + bodyH - 4], [bodyX + bodyW - 38, bodyY + bodyH - 4]].forEach(([lx, ly]) => {
+        const lugG = createSvgEl('g');
+        lugG.appendChild(createSvgEl('rect', { x: lx, y: ly, width: 22, height: 16, rx: 3, fill: '#14532d', stroke: '#22c55e', 'stroke-width': 1.5 }));
+        const lt = createSvgEl('text', { x: lx + 11, y: ly + 11.5, fill: '#86efac', 'font-size': 9.5, 'font-family': 'monospace', 'text-anchor': 'middle' });
+        lt.textContent = '壳GND';
+        lugG.appendChild(lt);
+        bindPinHit(lugG, 'GND');
+        svg.appendChild(lugG);
+      });
+
+      const padTopYs = [74, 108, 140, 165, 190, 215, 240, 265, 290, 315, 342, 376];
+      const lblYs    = [28, 61, 94, 127, 160, 193, 226, 259, 292, 325, 358, 391];
+
+      // Bracket highlighting center 4 USB pins (细3~细6 = B7, A6, A7, B6)
+      const usbBoxX = mir ? (padX - 10) : (padX - 4);
+      svg.appendChild(createSvgEl('rect', {
+        x: usbBoxX, y: padTopYs[4] - 11, width: padW + 14, height: (padTopYs[7] - padTopYs[4]) + 22,
+        rx: 4, fill: 'rgba(56,189,248,0.12)', stroke: '#38bdf8', 'stroke-width': 1.5, 'stroke-dasharray': '4,2'
+      }));
+      const usbHint = createSvgEl('text', {
+        x: bodyX + bodyW / 2, y: bodyY + bodyH / 2 + 38,
+        fill: '#7dd3fc', 'font-size': 11, 'font-weight': '600', 'text-anchor': 'middle'
+      });
+      usbHint.textContent = '细3~细6 = USB差分 D-/D+';
+      svg.appendChild(usbHint);
+
+      specs.forEach((sp, i) => {
+        const py = padTopYs[i];
+        const ph = sp.kind === 'wide' ? 20 : 12;
+        const ly = lblYs[i] + 11;
+        const st = classifyDiagramPin(sp.net, sp.func);
+        const isFoc = focusedNet && sp.net === focusedNet;
+
+        const g = createSvgEl('g');
+        g.appendChild(createSvgEl('rect', {
+          x: padX, y: py - ph / 2, width: padW, height: ph, rx: 2,
+          fill: isFoc ? '#eab308' : st.fill,
+          stroke: isFoc ? '#ffffff' : st.stroke,
+          'stroke-width': isFoc ? 2.2 : (sp.isUsb ? 1.8 : 1.3)
+        }));
+        const pt = createSvgEl('text', {
+          x: padX + padW / 2, y: py + 3.5,
+          fill: isFoc ? '#020617' : '#f8fafc',
+          'font-size': sp.kind === 'wide' ? 10 : 9, 'font-weight': '700', 'font-family': 'monospace', 'text-anchor': 'middle'
+        });
+        pt.textContent = sp.tag;
+        g.appendChild(pt);
+
+        const lxStart = mir ? padX : (padX + padW);
+        const lxMid   = mir ? (padX - 38) : (padX + padW + 38);
+        const lxEnd   = mir ? (lxMid - 18) : (lxMid + 18);
+        g.appendChild(createSvgEl('path', {
+          d: `M ${lxStart} ${py} L ${lxMid} ${ly} L ${lxEnd} ${ly}`,
+          fill: 'none', stroke: isFoc ? '#facc15' : st.stroke,
+          'stroke-width': isFoc ? 2.2 : 1.2, 'stroke-opacity': sp.net ? 0.9 : 0.45
+        }));
+
+        const pillW = 290, pillH = 24;
+        const pillX = mir ? (lxEnd - pillW) : lxEnd;
+        g.appendChild(createSvgEl('rect', {
+          x: pillX, y: ly - 12, width: pillW, height: pillH, rx: 4,
+          fill: isFoc ? 'rgba(250,204,21,0.22)' : st.pillBg,
+          stroke: isFoc ? '#facc15' : st.stroke, 'stroke-width': isFoc ? 1.8 : 1
+        }));
+        const lb = createSvgEl('text', {
+          x: pillX + 8, y: ly + 4,
+          fill: isFoc ? '#fef08a' : st.text,
+          'font-size': 11.5, 'font-family': 'monospace', 'font-weight': sp.isUsb ? '700' : '600'
+        });
+        lb.textContent = `${sp.tag} [${sp.pin}] ${sp.func}`;
+        g.appendChild(lb);
+
+        bindPinHit(g, sp.net);
+        svg.appendChild(g);
+      });
+    }
+
+    function drawDiagramDualRow(svg, comp, pinNets, mir) {
+      const des = comp.d;
+      const funcMap = CHIP_PIN_FUNCS[des] || {};
+      const allNums = new Set([...Object.keys(funcMap), ...Object.keys(pinNets)].map(Number).filter(n => !Number.isNaN(n)));
+      const maxPin = Math.max(8, ...allNums);
+      const is5Pin = ['U17', 'U22', 'U32', 'U33'].includes(des);
+      const totalN = is5Pin ? 6 : (maxPin <= 8 ? 8 : 16);
+      const half = totalN / 2;
+
+      // Determine unmirrored Pin 1 corner using component marker m vs (x, y)
+      const ucx = comp.x * 10, ucy = (24.75 - comp.y) * 10;
+      let p1Left = true, p1Top = true;
+      if (comp.m) {
+        const umx = comp.m[0] * 10, umy = (24.75 - comp.m[1]) * 10;
+        p1Left = umx <= ucx;
+        p1Top  = umy <= ucy;
+      } else {
+        const r = ((comp.r % 360) + 360) % 360;
+        if (r === 90) { p1Left = false; p1Top = false; }
+        else if (r === 270) { p1Left = true; p1Top = true; }
+        else if (r === 180) { p1Left = false; p1Top = true; }
+        else { p1Left = true; p1Top = false; }
+      }
+
+      let leftCol = [], rightCol = [];
+      if (is5Pin) {
+        if (p1Left && p1Top) {
+          leftCol = [1, 2, 3]; rightCol = [5, null, 4];
+        } else if (!p1Left && !p1Top) {
+          rightCol = [3, 2, 1]; leftCol = [4, null, 5];
+        } else if (p1Left && !p1Top) {
+          leftCol = [3, 2, 1]; rightCol = [4, null, 5];
+        } else {
+          rightCol = [1, 2, 3]; leftCol = [5, null, 4];
+        }
+      } else if (p1Left && p1Top) {
+        for (let i = 1; i <= half; i++) leftCol.push(i);
+        for (let i = totalN; i >= half + 1; i--) rightCol.push(i);
+      } else if (!p1Left && !p1Top) {
+        for (let i = half; i >= 1; i--) rightCol.push(i);
+        for (let i = half + 1; i <= totalN; i++) leftCol.push(i);
+      } else if (p1Left && !p1Top) {
+        for (let i = half; i >= 1; i--) leftCol.push(i);
+        for (let i = half + 1; i <= totalN; i++) rightCol.push(i);
+      } else {
+        for (let i = 1; i <= half; i++) rightCol.push(i);
+        for (let i = totalN; i >= half + 1; i--) leftCol.push(i);
+      }
+      if (mir) [leftCol, rightCol] = [rightCol, leftCol];
+
+      const rowH = is5Pin ? 44 : (half <= 4 ? 42 : 34);
+      const topPad = 36, botPad = 36;
+      const bodyH = half * rowH + 16;
+      const H = topPad + bodyH + botPad;
+      const W = 720;
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+      const bodyW = 136, bodyX = (W - bodyW) / 2, bodyY = topPad;
+      svg.appendChild(createSvgEl('rect', {
+        x: bodyX, y: bodyY, width: bodyW, height: bodyH, rx: 8,
+        fill: '#1e293b', stroke: '#94a3b8', 'stroke-width': 2
+      }));
+
+      // Orientation notch + Pin 1 dot
+      const p1InLeft = leftCol.includes(1);
+      const p1TopEnd = (p1InLeft ? leftCol[0] === 1 : rightCol[0] === 1);
+      const notchY = p1TopEnd ? bodyY : (bodyY + bodyH);
+      svg.appendChild(createSvgEl('path', {
+        d: p1TopEnd
+          ? `M ${W/2 - 16} ${notchY} A 16 14 0 0 0 ${W/2 + 16} ${notchY}`
+          : `M ${W/2 - 16} ${notchY} A 16 14 0 0 1 ${W/2 + 16} ${notchY}`,
+        fill: '#0b1120', stroke: '#64748b', 'stroke-width': 1.5
+      }));
+
+      const titleT = createSvgEl('text', { x: W / 2, y: bodyY + bodyH / 2 - 4, fill: '#f8fafc', 'font-size': 15, 'font-weight': '700', 'text-anchor': 'middle', 'font-family': 'monospace' });
+      titleT.textContent = des;
+      svg.appendChild(titleT);
+      const subT = createSvgEl('text', { x: W / 2, y: bodyY + bodyH / 2 + 14, fill: '#94a3b8', 'font-size': 10.5, 'text-anchor': 'middle' });
+      subT.textContent = p1TopEnd ? '缺口朝上' : '缺口朝下';
+      svg.appendChild(subT);
+
+      const drawPinSlot = (pnum, side, rowIdx) => {
+        if (pnum == null) return;
+        const py = bodyY + 18 + rowIdx * rowH;
+        const isLeft = side === 'L';
+        const net = pinNets[String(pnum)] || null;
+        const func = funcMap[pnum] || (net ? net : '空脚 (NC)');
+        const st = classifyDiagramPin(net, func);
+        const isFoc = focusedNet && net === focusedNet;
+
+        const g = createSvgEl('g');
+        const legX = isLeft ? (bodyX - 24) : (bodyX + bodyW);
+        g.appendChild(createSvgEl('rect', {
+          x: legX, y: py - 9, width: 24, height: 18, rx: 2,
+          fill: isFoc ? '#eab308' : st.fill,
+          stroke: isFoc ? '#ffffff' : (pnum === 1 ? '#ef4444' : st.stroke),
+          'stroke-width': isFoc ? 2.2 : (pnum === 1 ? 2 : 1.4)
+        }));
+        const numT = createSvgEl('text', {
+          x: legX + 12, y: py + 4,
+          fill: isFoc ? '#020617' : '#f8fafc',
+          'font-size': 11, 'font-weight': '700', 'font-family': 'monospace', 'text-anchor': 'middle'
+        });
+        numT.textContent = String(pnum);
+        g.appendChild(numT);
+
+        if (pnum === 1) {
+          svg.appendChild(createSvgEl('circle', {
+            cx: isLeft ? bodyX + 14 : bodyX + bodyW - 14, cy: py, r: 5,
+            fill: '#ef4444', stroke: '#fca5a5', 'stroke-width': 1.2
+          }));
+        }
+
+        const netTag = net ? ` [${net}]` : '';
+        const txtStr = isLeft ? `${func}${netTag}  · P${pnum}` : `P${pnum} · ${func}${netTag}`;
+        const pillW = Math.min(254, Math.max(138, txtStr.length * 7.8 + 18));
+        const pillX = isLeft ? (legX - 10 - pillW) : (legX + 24 + 10);
+        g.appendChild(createSvgEl('line', {
+          x1: isLeft ? legX : (legX + 24), y1: py,
+          x2: isLeft ? (pillX + pillW) : pillX, y2: py,
+          stroke: isFoc ? '#facc15' : st.stroke, 'stroke-width': 1.3
+        }));
+        g.appendChild(createSvgEl('rect', {
+          x: pillX, y: py - 12, width: pillW, height: 24, rx: 4,
+          fill: isFoc ? 'rgba(250,204,21,0.22)' : st.pillBg,
+          stroke: isFoc ? '#facc15' : st.stroke, 'stroke-width': isFoc ? 1.8 : 1
+        }));
+        const lb = createSvgEl('text', {
+          x: isLeft ? (pillX + pillW - 8) : (pillX + 8), y: py + 4,
+          fill: isFoc ? '#fef08a' : st.text,
+          'font-size': 11.5, 'font-family': 'monospace', 'font-weight': '600',
+          'text-anchor': isLeft ? 'end' : 'start'
+        });
+        lb.textContent = txtStr;
+        g.appendChild(lb);
+
+        bindPinHit(g, net);
+        svg.appendChild(g);
+      };
+
+      leftCol.forEach((p, i) => drawPinSlot(p, 'L', i));
+      rightCol.forEach((p, i) => drawPinSlot(p, 'R', i));
+    }
+
+    function drawDiagramU5(svg, comp, pinNets) {
+      const W = 720, H = 595;
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      const cx = 360, cy = 315, box = 212;
+      const x0 = cx - box / 2, y0 = cy - box / 2;
+      const funcMap = CHIP_PIN_FUNCS.U5;
+
+      const note = createSvgEl('text', { x: 14, y: 20, fill: '#fbbf24', 'font-size': 11.5, 'font-weight': '600' });
+      note.textContent = '⚠ 实板 U5 逆时针旋转 45°（Pin 1 在底部偏右斜角）：下图中左/下/右/上排对应板面右下/右上/左上/左下斜边';
+      svg.appendChild(note);
+
+      svg.appendChild(createSvgEl('rect', {
+        x: x0, y: y0, width: box, height: box, rx: 8,
+        fill: '#1e293b', stroke: '#94a3b8', 'stroke-width': 2
+      }));
+      svg.appendChild(createSvgEl('circle', { cx: x0 + 18, cy: y0 + 18, r: 6.5, fill: '#ef4444', stroke: '#fca5a5', 'stroke-width': 1.4 }));
+      const centerT = createSvgEl('text', { x: cx, y: cy - 6, fill: '#f8fafc', 'font-size': 16, 'font-weight': '700', 'text-anchor': 'middle', 'font-family': 'monospace' });
+      centerT.textContent = 'STM32G431C8T6';
+      svg.appendChild(centerT);
+      const centerSub = createSvgEl('text', { x: cx, y: cy + 16, fill: '#94a3b8', 'font-size': 12, 'text-anchor': 'middle' });
+      centerSub.textContent = 'LQFP-48（逆时针 1→48 脚）';
+      svg.appendChild(centerSub);
+
+      const step = 16.5, startOff = (box - step * 11) / 2;
+      for (let p = 1; p <= 48; p++) {
+        const net = pinNets[String(p)] || null;
+        const func = funcMap[p] || `P${p}`;
+        const st = classifyDiagramPin(net, func);
+        const isFoc = focusedNet && net === focusedNet;
+        const g = createSvgEl('g');
+
+        let px, py, pw, ph, lx, ly, anchor, rot = 0;
+        if (p <= 12) {
+          const i = p - 1;
+          px = x0 - 16; py = y0 + startOff + i * step - 5.5; pw = 16; ph = 11;
+          lx = px - 6; ly = py + 9; anchor = 'end';
+        } else if (p <= 24) {
+          const i = p - 13;
+          px = x0 + startOff + i * step - 5.5; py = y0 + box; pw = 11; ph = 16;
+          lx = px + 8; ly = py + 22; anchor = 'end'; rot = -68;
+        } else if (p <= 36) {
+          const i = 36 - p;
+          px = x0 + box; py = y0 + startOff + i * step - 5.5; pw = 16; ph = 11;
+          lx = px + 22; ly = py + 9; anchor = 'start';
+        } else {
+          const i = 48 - p;
+          px = x0 + startOff + i * step - 5.5; py = y0 - 16; pw = 11; ph = 16;
+          lx = px + 7; ly = py - 6; anchor = 'start'; rot = -68;
+        }
+
+        g.appendChild(createSvgEl('rect', {
+          x: px, y: py, width: pw, height: ph, rx: 1.5,
+          fill: isFoc ? '#eab308' : st.fill,
+          stroke: isFoc ? '#ffffff' : (p === 1 ? '#ef4444' : st.stroke),
+          'stroke-width': isFoc ? 2 : 1.1
+        }));
+        const labelTxt = `${p}:${func}${net && !func.includes(net) ? ' [' + net + ']' : ''}`;
+        const lbAttrs = {
+          x: lx, y: ly, fill: isFoc ? '#fef08a' : st.text,
+          'font-size': 10.2, 'font-family': 'monospace', 'font-weight': net ? '700' : '400',
+          'text-anchor': anchor
+        };
+        if (rot) lbAttrs.transform = `rotate(${rot} ${lx} ${ly})`;
+        const lb = createSvgEl('text', lbAttrs);
+        lb.textContent = labelTxt;
+        g.appendChild(lb);
+
+        bindPinHit(g, net);
+        svg.appendChild(g);
+      }
+    }
+
+    function drawDiagramCN7(svg, pinNets, mir) {
+      const W = 720, H = 360;
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      const bx = mir ? 410 : 210, bw = 100, by = 22, bh = 316;
+      svg.appendChild(createSvgEl('rect', { x: bx, y: by, width: bw, height: bh, rx: 6, fill: '#14532d', stroke: '#4ade80', 'stroke-width': 2 }));
+      const ttl = createSvgEl('text', { x: bx + bw / 2, y: by + 18, fill: '#dcfce7', 'font-size': 12, 'font-weight': '700', 'text-anchor': 'middle' });
+      ttl.textContent = '10P 接线端子';
+      svg.appendChild(ttl);
+
+      for (let i = 0; i < 10; i++) {
+        const pnum = 10 - i; // 10 at top, 1 at bottom (exact PCB orientation!)
+        const py = by + 40 + i * 28;
+        const px = bx + (mir ? 28 : bw - 28);
+        const net = pinNets[String(pnum)] || CHIP_PIN_FUNCS.CN7[pnum];
+        const st = classifyDiagramPin(net, net);
+        const isFoc = focusedNet && net === focusedNet;
+
+        const g = createSvgEl('g');
+        g.appendChild(createSvgEl('circle', {
+          cx: px, cy: py, r: 9.5, fill: '#0b1120',
+          stroke: isFoc ? '#facc15' : (pnum === 1 ? '#ef4444' : st.stroke),
+          'stroke-width': isFoc ? 2.6 : 2
+        }));
+        const pt = createSvgEl('text', { x: px, y: py + 3.5, fill: '#f8fafc', 'font-size': 10, 'font-weight': '700', 'font-family': 'monospace', 'text-anchor': 'middle' });
+        pt.textContent = String(pnum);
+        g.appendChild(pt);
+
+        const lx = mir ? (bx - 16) : (bx + bw + 16);
+        const pillW = 200;
+        const pillX = mir ? (lx - pillW) : lx;
+        g.appendChild(createSvgEl('line', { x1: mir ? bx : (bx + bw), y1: py, x2: mir ? (pillX + pillW) : pillX, y2: py, stroke: st.stroke, 'stroke-width': 1.3 }));
+        g.appendChild(createSvgEl('rect', { x: pillX, y: py - 11, width: pillW, height: 22, rx: 4, fill: isFoc ? 'rgba(250,204,21,0.22)' : st.pillBg, stroke: isFoc ? '#facc15' : st.stroke, 'stroke-width': 1.2 }));
+        const lb = createSvgEl('text', { x: mir ? (pillX + pillW - 10) : (pillX + 10), y: py + 4, fill: isFoc ? '#fef08a' : st.text, 'font-size': 11.5, 'font-family': 'monospace', 'font-weight': '700', 'text-anchor': mir ? 'end' : 'start' });
+        lb.textContent = `Pin ${pnum}${pnum === 1 ? ' (方焊盘)' : ''} · ${net}`;
+        g.appendChild(lb);
+
+        bindPinHit(g, net);
+        svg.appendChild(g);
+      }
+    }
+
+    function drawDiagramU37(svg, pinNets, mir) {
+      const W = 720, H = 220;
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      const isB2 = currentRev === 'revB2';
+      let slots = isB2
+        ? [
+            { p: 1, func: '-Vin (GND)' }, { p: 2, func: '+Vin (5V)' }, { p: 3, func: 'NC (空脚)' },
+            { p: null, func: '空槽 (无脚)' },
+            { p: 5, func: 'NC (空脚)' }, { p: 6, func: '+Vo (A5V)' }, { p: 7, func: '-Vo (AGND)' }, { p: 8, func: 'NC (空脚)' }
+          ]
+        : [
+            { p: 1, func: '-Vin (GND)' }, { p: 2, func: '+Vin (5V)' }, { p: 3, func: '-Vo (AGND)' }, { p: 4, func: '+Vo (A5V)' }
+          ];
+      if (mir) slots = [...slots].reverse();
+
+      const bw = isB2 ? 460 : 320, bh = 78, bx = (W - bw) / 2, by = 24;
+      svg.appendChild(createSvgEl('rect', { x: bx, y: by, width: bw, height: bh, rx: 6, fill: '#1e293b', stroke: '#94a3b8', 'stroke-width': 2 }));
+      const ttl = createSvgEl('text', { x: W / 2, y: by + 34, fill: '#f8fafc', 'font-size': 14, 'font-weight': '700', 'text-anchor': 'middle' });
+      ttl.textContent = isB2 ? 'TMR 0511 隔离电源模块 (SIP-7 · 第4脚位空缺)' : 'B0505S-1W 隔离电源模块 (SIP-4)';
+      svg.appendChild(ttl);
+
+      const step = (bw - 60) / Math.max(1, slots.length - 1);
+      slots.forEach((sl, idx) => {
+        const px = bx + 30 + idx * step, py = by + bh;
+        if (sl.p == null) {
+          const xt = createSvgEl('text', { x: px, y: py + 24, fill: '#475569', 'font-size': 11, 'text-anchor': 'middle' });
+          xt.textContent = '×空缺';
+          svg.appendChild(xt);
+          return;
+        }
+        const net = pinNets[String(sl.p)] || null;
+        const st = classifyDiagramPin(net, sl.func);
+        const isFoc = focusedNet && net === focusedNet;
+        const g = createSvgEl('g');
+        g.appendChild(createSvgEl('rect', { x: px - 10, y: py, width: 20, height: 28, rx: 3, fill: isFoc ? '#eab308' : st.fill, stroke: isFoc ? '#ffffff' : (sl.p === 1 ? '#ef4444' : st.stroke), 'stroke-width': sl.p === 1 ? 2.2 : 1.4 }));
+        const pt = createSvgEl('text', { x: px, y: py + 18, fill: '#f8fafc', 'font-size': 11, 'font-weight': '700', 'font-family': 'monospace', 'text-anchor': 'middle' });
+        pt.textContent = String(sl.p);
+        g.appendChild(pt);
+
+        const ty = by + bh + (idx % 2 === 0 ? 52 : 76);
+        g.appendChild(createSvgEl('line', { x1: px, y1: py + 28, x2: px, y2: ty - 12, stroke: st.stroke, 'stroke-width': 1.2 }));
+        const lb = createSvgEl('text', { x: px, y: ty, fill: isFoc ? '#fef08a' : st.text, 'font-size': 11, 'font-family': 'monospace', 'font-weight': '700', 'text-anchor': 'middle' });
+        lb.textContent = sl.func;
+        g.appendChild(lb);
+
+        bindPinHit(g, net);
+        svg.appendChild(g);
+      });
+    }
+
+    function drawDiagramGenericPads(svg, comp, pinNets, mir) {
+      const W = 680, H = 220;
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      const pads = getAllPadsForComponent(comp.d);
+      if (!pads.length) {
+        const t = createSvgEl('text', { x: W / 2, y: H / 2, fill: '#94a3b8', 'font-size': 13, 'text-anchor': 'middle' });
+        t.textContent = '无电气焊盘（机械安装孔）';
+        svg.appendChild(t);
+        return;
+      }
+
+      const pts = pads.map(([pn, x, y]) => ({ pn, gx: sx(x), gy: sy(y), net: pinNets[String(pn)] || null }));
+      const xs = pts.map(p => p.gx), ys = pts.map(p => p.gy);
+      const minX = Math.min(...xs), maxX = Math.max(...xs);
+      const minY = Math.min(...ys), maxY = Math.max(...ys);
+      const spanX = Math.max(8, maxX - minX), spanY = Math.max(8, maxY - minY);
+      const cx0 = (minX + maxX) / 2, cy0 = (minY + maxY) / 2;
+      const scale = Math.min(130 / spanX, 95 / spanY, 9);
+
+      const mapX = gx => W / 2 + (gx - cx0) * scale;
+      const mapY = gy => H / 2 + (gy - cy0) * scale;
+
+      const bodyW = Math.max(66, spanX * scale * 0.78);
+      const bodyH = Math.max(46, spanY * scale * 0.78);
+      svg.appendChild(createSvgEl('rect', {
+        x: W / 2 - bodyW / 2, y: H / 2 - bodyH / 2, width: bodyW, height: bodyH, rx: 6,
+        fill: comp.d.startsWith('LED') ? '#e2e8f0' : '#1e293b',
+        'fill-opacity': comp.d.startsWith('LED') ? 0.16 : 0.95,
+        stroke: '#94a3b8', 'stroke-width': 1.8
+      }));
+
+      if (comp.d.startsWith('LED') && comp.m) {
+        const mx = mapX(sx(comp.m[0])), my = mapY(sy(comp.m[1]));
+        svg.appendChild(createSvgEl('rect', { x: mx - 5, y: my - 18, width: 10, height: 36, rx: 2, fill: '#22c55e', stroke: '#86efac', 'stroke-width': 1.2 }));
+      }
+      if (comp.d === 'SW4') {
+        const swLbl = createSvgEl('text', { x: W / 2, y: H / 2 + 4, fill: '#fde047', 'font-size': 12, 'font-weight': '700', 'text-anchor': 'middle' });
+        swLbl.textContent = mir ? 'ON → (终端120Ω)' : '← ON (终端120Ω)';
+        svg.appendChild(swLbl);
+      } else {
+        const midT = createSvgEl('text', { x: W / 2, y: H / 2 + 4, fill: '#cbd5e1', 'font-size': 12, 'font-weight': '700', 'font-family': 'monospace', 'text-anchor': 'middle' });
+        midT.textContent = comp.d;
+        svg.appendChild(midT);
+      }
+
+      const funcMap = CHIP_PIN_FUNCS[comp.d] || {};
+      pts.forEach(p => {
+        const px = mapX(p.gx), py = mapY(p.gy);
+        let fn = funcMap[p.pn] || '';
+        if (!fn && comp.d.startsWith('LED')) fn = (p.pn === '1') ? '负极(K·绿标)' : '正极(A)';
+        if (!fn && ['D1','D2','D3','D4'].includes(comp.d)) fn = (p.pn === '1') ? '负极(K·白线)' : '正极(A)';
+        const st = classifyDiagramPin(p.net, fn);
+        const isFoc = focusedNet && p.net === focusedNet;
+
+        const g = createSvgEl('g');
+        g.appendChild(createSvgEl('rect', {
+          x: px - 14, y: py - 11, width: 28, height: 22, rx: 4,
+          fill: isFoc ? '#eab308' : st.fill,
+          stroke: isFoc ? '#ffffff' : st.stroke, 'stroke-width': isFoc ? 2.2 : 1.6
+        }));
+        const pt = createSvgEl('text', { x: px, y: py + 4, fill: isFoc ? '#020617' : '#f8fafc', 'font-size': 10.5, 'font-weight': '700', 'font-family': 'monospace', 'text-anchor': 'middle' });
+        pt.textContent = p.pn;
+        g.appendChild(pt);
+
+        const isLeft = px < W / 2 - 6;
+        const isRight = px > W / 2 + 6;
+        const anchor = isLeft ? 'end' : (isRight ? 'start' : 'middle');
+        const lx = isLeft ? (px - 22) : (isRight ? (px + 22) : px);
+        const ly = (!isLeft && !isRight) ? (py < H / 2 ? py - 18 : py + 24) : (py + 4);
+        const txt = `${fn ? fn + ' ' : ''}${p.net ? '[' + p.net + ']' : '(NC)'}`;
+        const lb = createSvgEl('text', { x: lx, y: ly, fill: isFoc ? '#fef08a' : st.text, 'font-size': 11.5, 'font-family': 'monospace', 'font-weight': '600', 'text-anchor': anchor });
+        lb.textContent = txt;
+        g.appendChild(lb);
+
+        bindPinHit(g, p.net);
+        svg.appendChild(g);
+      });
+    }
+
+    function renderPackageDiagram() {
+      const box = document.getElementById('pkgDiagramBox');
+      const svg = document.getElementById('pkgDiagramSvg');
+      const meta = document.getElementById('pkgDiagramMeta');
+      if (!box || !svg) return;
+      svg.innerHTML = '';
+
+      const comp = curItems().find(x => x.d === selectedDes);
+      if (!comp) { box.style.display = 'none'; return; }
+      box.style.display = 'block';
+
+      const mir = isMirroredX();
+      const pinNets = getPinNetMapForComponent(comp.d);
+      if (meta) {
+        meta.textContent = `${comp.d} · ${comp.pkg}${mir ? ' · 当前为底面翻板镜像视角' : ''}`;
+      }
+
+      if (comp.d === 'J1') drawDiagramJ1(svg, pinNets, mir);
+      else if (comp.d === 'U5') drawDiagramU5(svg, comp, pinNets);
+      else if (comp.d === 'CN7') drawDiagramCN7(svg, pinNets, mir);
+      else if (comp.d === 'U37') drawDiagramU37(svg, pinNets, mir);
+      else if (['U38','U27','U20','U26','U8','U35','U4','U24','U17','U22','U32','U33'].includes(comp.d)) {
+        drawDiagramDualRow(svg, comp, pinNets, mir);
+      } else {
+        drawDiagramGenericPads(svg, comp, pinNets, mir);
+      }
+    }
+
     function renderInspector() {
       const items = curItems();
       const sets  = curSets();
@@ -2609,9 +3351,11 @@
         btn.textContent = done ? '✓ 已焊完成（点击撤销）' : '标记为已焊';
         btn.className = done ? 'btn btn-success' : 'btn btn-primary';
       }
+      renderPackageDiagram();
     }
 
     function renderConnPanel() {
+      renderPackageDiagram();
       const nets = getNetsForComponent(selectedDes);
       const drawnSet = new Set(getDrawnNetsForComponent(selectedDes).map(n => n.net));
       const sets = curSets();
@@ -2904,6 +3648,7 @@
       btn.addEventListener('click', () => {
         viewSide = btn.getAttribute('data-side') || 'T';
         renderBoard();
+        renderPackageDiagram();
       });
     });
 

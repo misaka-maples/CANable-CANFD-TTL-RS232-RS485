@@ -910,6 +910,136 @@
       font-size: 10.5px;
       font-weight: 700;
     }
+    .rework-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .rework-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .rework-stat {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background-color: rgba(190, 18, 60, 0.35);
+      border: 1px solid #fb7185;
+      color: #ffe4e6;
+    }
+    .rework-stat.all-done {
+      background-color: rgba(21, 128, 61, 0.4);
+      border-color: #4ade80;
+      color: #bbf7d0;
+    }
+    .rework-focus-btn {
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid #fb7185;
+      background-color: #4c0519;
+      color: #ffe4e6;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .rework-focus-btn.active {
+      background-color: #e11d48;
+      border-color: #fda4af;
+      color: #ffffff;
+    }
+    .rework-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 7px;
+    }
+    .rework-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 7px;
+      background-color: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .rework-card:hover {
+      border-color: #fb7185;
+      background-color: rgba(30, 41, 59, 0.85);
+    }
+    .rework-card.done {
+      border-color: rgba(74, 222, 128, 0.45);
+      background-color: rgba(20, 83, 45, 0.25);
+      opacity: 0.78;
+    }
+    .rework-check {
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      border-radius: 4px;
+      border: 1.5px solid #fb7185;
+      background-color: #0f172a;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .rework-card.done .rework-check {
+      background-color: #16a34a;
+      border-color: #4ade80;
+    }
+    .rework-card-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #fecdd3;
+      margin-bottom: 2px;
+    }
+    .rework-card.done .rework-card-title {
+      color: #86efac;
+      text-decoration: line-through;
+    }
+    .rework-card-desc {
+      font-size: 11.5px;
+      color: #e2e8f0;
+      line-height: 1.45;
+    }
+    .rework-tag-must {
+      display: inline-block;
+      padding: 0 4px;
+      border-radius: 3px;
+      background-color: #be123c;
+      color: #ffffff;
+      font-size: 10.5px;
+      margin-right: 4px;
+    }
+    .rework-tag-opt {
+      display: inline-block;
+      padding: 0 4px;
+      border-radius: 3px;
+      background-color: #b45309;
+      color: #fef3c7;
+      font-size: 10.5px;
+      margin-right: 4px;
+    }
+    .rework-tag-test {
+      display: inline-block;
+      padding: 0 4px;
+      border-radius: 3px;
+      background-color: #0369a1;
+      color: #e0f2fe;
+      font-size: 10.5px;
+      margin-right: 4px;
+    }
   </style>
 </head>
 <body>
@@ -945,7 +1075,7 @@
         <div class="rev-bar">
           <span class="muted">硬件版本:</span>
           <button id="btnRevB2" type="button" class="rev-btn active">★ 新版 Rev B.2（双面 85 件 · TMR 0511 稳压版）</button>
-          <button id="btnRevA" type="button" class="rev-btn">第一版 Rev A（单面原版存档 · 含返修指引）</button>
+          <button id="btnRevA" type="button" class="rev-btn">🔧 第一版 Rev A（已焊板返修地图 · 6 项检查）</button>
         </div>
         <div id="sideSwitchBar" class="rev-bar">
           <span class="muted">当前焊面:</span>
@@ -956,10 +1086,17 @@
       </div>
 
       <div id="revAReworkBanner" class="rework-alert" style="display: none;">
-        <strong>🔧 第一版（Rev A）已焊板 3 处必改提示：</strong>
-        ① <strong>U8、U35</strong>：若焊了反脚位的 <code>CA-IS3721HS</code> 必须拆掉换 <code>CA-IS3722HS (C428879)</code> 或 <code>ADUM1201CRZ</code>（临时桌面不隔离测试可拆空 U8/U35/U37 后短接 R48–R53）；
-        ② <strong>D1、D2</strong>：拆掉不焊（消除单向 SMBJ36A 对 RS232 负电压的 -0.7V 钳位）；
-        ③ <strong>U26 (SP485)</strong>：在第 1 脚（圆点 RO）与第 8 脚（VCC/A5V）之间飞一颗 <code>10K (103)</code> 上拉电阻，消除发送期乱码。
+        <div class="rework-top">
+          <div>
+            <strong>🔧 第一版（Rev A）已焊整板返修与上电检查清单</strong>
+            <span class="muted" style="margin-left: 6px; font-size: 11.5px;">点击卡片在板图高亮定位，点击左侧方框打卡记录（同步落盘）</span>
+          </div>
+          <div class="rework-actions">
+            <span id="reworkProgressBadge" class="rework-stat mono">0 / 6 完成</span>
+            <button id="btnToggleReworkFocus" type="button" class="rework-focus-btn">🎯 仅聚焦返修位置</button>
+          </div>
+        </div>
+        <div id="reworkGrid" class="rework-grid"></div>
       </div>
 
       <div class="divider-row">
@@ -1145,8 +1282,10 @@
         step5: new Set(['U37', 'CN7']),
         dnp: new Set(['R48', 'R49', 'R50', 'R51', 'R52', 'R53']),
         opt: new Set(['X3', 'C51', 'C52']),
+        rework: new Set(['U8', 'U35', 'D1', 'D2', 'U26', 'D3', 'D4', 'U37', 'U5']),
         steps: [
           { id: 'all', label: '全部 (88)' },
+          { id: 'rework', label: '🔧 返修必改/排查 (9)' },
           { id: 'step1', label: '① 密脚难点 (5)' },
           { id: 'step2', label: '② 其余贴片IC (9)' },
           { id: 'step3', label: '③ 极性/防护/LED (14)' },
@@ -1156,6 +1295,63 @@
         ]
       };
     }
+
+    const REVA_REWORK_TASKS = [
+      {
+        id: 'rework_u8_u35',
+        level: 'must',
+        badge: '必改·拆换',
+        target: 'U8',
+        targets: ['U8', 'U35'],
+        title: 'U8 / U35 核对并换用 CA-IS3722HS',
+        desc: '若误焊 CA-IS3721HS（脚位反）必拆换为 CA-IS3722HS (C428879) 或 ADUM1201CRZ；临时桌面直通测试可拆空 U8/U35/U37 后短接 R48–R53。'
+      },
+      {
+        id: 'rework_d1_d2',
+        level: 'must',
+        badge: '必改·拆除',
+        target: 'D1',
+        targets: ['D1', 'D2'],
+        title: 'D1 / D2 拆掉空焊（RS232 负压钳位）',
+        desc: '单向 SMBJ36A 会将 RS232 负电平钳死在 -0.7V，直接吹拆 D1、D2 空焊即可恢复正常通信。'
+      },
+      {
+        id: 'rework_u26_pullup',
+        level: 'must',
+        badge: '必改·飞线',
+        target: 'U26',
+        targets: ['U26'],
+        title: 'U26 (SP485) 1↔8 脚飞 10K 上拉电阻',
+        desc: '在左上角 Pin 1 (RO) 与右上角 Pin 8 (A5V) 之间跨焊一颗 0603 10K(103) 电阻，消除 RS485 发送期悬空乱码。'
+      },
+      {
+        id: 'rework_d3_d4',
+        level: 'opt',
+        badge: '选改·拆除',
+        target: 'D3',
+        targets: ['D3', 'D4'],
+        title: 'D3 / D4（485 单向 SMBJ36A）按场景拆除',
+        desc: '桌面短线低压可留；若接长线或工业现场存在负共模压差（最高 -7V），建议一并拆掉防误钳位。'
+      },
+      {
+        id: 'rework_u37_a5v',
+        level: 'test',
+        badge: '必测·供电',
+        target: 'U37',
+        targets: ['U37'],
+        title: '实测 U37 (B0505S-1W) 隔离侧 A5V 电压',
+        desc: '上电测 A5V 对 AGND（CN7.7）应在 4.75–5.25V；若空载 >5.4V，可在 A5V-AGND 间并一颗 470Ω~1K 预载电阻。'
+      },
+      {
+        id: 'rework_u5_ob',
+        level: 'test',
+        badge: '烧录·必配',
+        target: 'U5',
+        targets: ['U5'],
+        title: 'U5 刷固件后设置 Option Bytes',
+        desc: 'PB8 兼作 BOOT0 且空闲为高电平；首次刷入内部时钟固件后须在 CubeProgrammer 设 nSWBOOT0=0, nBOOT0=1 并 Apply。'
+      }
+    ];
 
     function getBomGroupKey(c, rev, sets) {
       const d = c.d;
@@ -1366,6 +1562,7 @@
             name: typeof bval.name === 'string' && bval.name.trim() ? bval.name.trim() : bid,
             rev,
             soldered: Array.isArray(bval.soldered) ? [...new Set(bval.soldered.filter(x => typeof x === 'string'))] : [],
+            reworkDone: Array.isArray(bval.reworkDone) ? [...new Set(bval.reworkDone.filter(x => typeof x === 'string'))] : [],
             updatedAt: typeof bval.updatedAt === 'string' ? bval.updatedAt : ''
           };
         }
@@ -1404,6 +1601,8 @@
 
     let appState = loadLocalFallbackState();
     let solderedSet = new Set();
+    let reworkDoneSet = new Set();
+    let reworkFocusOnly = false;
 
     function syncActiveBoardSet() {
       const b = appState.boards[appState.activeBoard];
@@ -1412,6 +1611,7 @@
         if (currentRev === 'revA') viewSide = 'T';
       }
       solderedSet = new Set(b ? b.soldered : []);
+      reworkDoneSet = new Set(b && Array.isArray(b.reworkDone) ? b.reworkDone : []);
     }
     syncActiveBoardSet();
 
@@ -1425,7 +1625,10 @@
     function saveLocalMirror() {
       try {
         const curBoard = appState.boards[appState.activeBoard];
-        if (curBoard) curBoard.soldered = [...solderedSet];
+        if (curBoard) {
+          curBoard.soldered = [...solderedSet];
+          curBoard.reworkDone = [...reworkDoneSet];
+        }
         localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(appState));
       } catch {}
     }
@@ -1456,6 +1659,7 @@
       const ts = nowTimestamp();
       b.updatedAt = ts;
       b.soldered = [...solderedSet];
+      b.reworkDone = [...reworkDoneSet];
       appState.history.unshift({ ts, boardId: appState.activeBoard, boardName: b.name, action, des: des || '' });
       if (appState.history.length > 500) appState.history = appState.history.slice(0, 500);
     }
@@ -1713,6 +1917,7 @@
 
     function isCompVisibleByFilter(c) {
       if (MOUNT_SET.has(c.d)) return true;
+      if (activeStep === 'rework') return Boolean(curSets().rework && curSets().rework.has(c.d));
       if (activeStep !== 'all' && c.step !== activeStep) return false;
       if (searchQuery) {
         const q = searchQuery.toLowerCase();
@@ -1804,8 +2009,9 @@
 
         const visible = isCompVisibleByFilter(c);
         const inGroup = !highlightedGroup || c.group === highlightedGroup;
+        const focusDimmed = (currentRev === 'revA' && reworkFocusOnly && !(sets.rework && sets.rework.has(c.d)));
         if (onSide && visible) visibleCount++;
-        const dimmed = (!onSide) || ((!visible || (highlightedGroup && !inGroup)) && !isConnectedPeer);
+        const dimmed = (!onSide) || focusDimmed || ((!visible || (highlightedGroup && !inGroup)) && !isConnectedPeer);
         const isSel = c.d === selectedDes;
         const isSoldered = solderedSet.has(c.d);
         const isDnp = sets.dnp.has(c.d);
@@ -2054,7 +2260,170 @@
 
       const sideTotal = nonMount.filter(isCompOnCurrentSide).length;
       document.getElementById('activeFilterSummary').textContent = `当前面显示: ${visibleCount} / ${sideTotal} 个元件`;
+      renderRevAReworkOverlay();
       renderConnections();
+    }
+
+    function renderRevAReworkPanel() {
+      const banner = document.getElementById('revAReworkBanner');
+      if (!banner) return;
+      if (currentRev !== 'revA') {
+        banner.style.display = 'none';
+        return;
+      }
+      banner.style.display = 'block';
+      const doneCount = REVA_REWORK_TASKS.filter(t => reworkDoneSet.has(t.id)).length;
+      const badge = document.getElementById('reworkProgressBadge');
+      if (badge) {
+        badge.textContent = `${doneCount} / ${REVA_REWORK_TASKS.length} 完成`;
+        badge.className = 'rework-stat mono' + (doneCount === REVA_REWORK_TASKS.length ? ' all-done' : '');
+      }
+      const focusBtn = document.getElementById('btnToggleReworkFocus');
+      if (focusBtn) {
+        focusBtn.className = 'rework-focus-btn' + (reworkFocusOnly ? ' active' : '');
+        focusBtn.textContent = reworkFocusOnly ? '🎯 显示全部元件' : '🎯 仅聚焦返修位置';
+      }
+      const grid = document.getElementById('reworkGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      REVA_REWORK_TASKS.forEach(task => {
+        const isDone = reworkDoneSet.has(task.id);
+        const card = document.createElement('div');
+        card.className = 'rework-card' + (isDone ? ' done' : '');
+        card.addEventListener('click', () => selectComponent(task.target));
+
+        const chk = document.createElement('button');
+        chk.type = 'button';
+        chk.className = 'rework-check';
+        chk.title = isDone ? '标记为未完成' : '标记此返修项已完成';
+        chk.textContent = isDone ? '✓' : '';
+        chk.addEventListener('click', (e) => {
+          e.stopPropagation();
+          let act = '返修完成';
+          if (reworkDoneSet.has(task.id)) {
+            reworkDoneSet.delete(task.id);
+            act = '返修撤销';
+          } else {
+            reworkDoneSet.add(task.id);
+          }
+          pushHistory(act, task.targets.join('/'));
+          persistStateToServer();
+          renderAllUI();
+        });
+
+        const body = document.createElement('div');
+        const tagCls = task.level === 'must' ? 'rework-tag-must' : (task.level === 'opt' ? 'rework-tag-opt' : 'rework-tag-test');
+        body.innerHTML = `
+          <div class="rework-card-title"><span class="${tagCls}">${escapeHtml(task.badge)}</span>${escapeHtml(task.title)}</div>
+          <div class="rework-card-desc">${escapeHtml(task.desc)}</div>
+        `;
+        card.appendChild(chk);
+        card.appendChild(body);
+        grid.appendChild(card);
+      });
+    }
+
+    function renderRevAReworkOverlay() {
+      if (currentRev !== 'revA') return;
+      const layerOverlay = document.getElementById('layerOverlay');
+      if (!layerOverlay) return;
+      const items = curItems();
+      const byDes = new Map(items.map(x => [x.d, x]));
+
+      const drawBadge = (x, y, text, bg, border) => {
+        const w = Math.max(46, text.length * 7.8 + 12);
+        const g = createSvgEl('g', { 'pointer-events': 'none' });
+        g.appendChild(createSvgEl('rect', {
+          x: x - w / 2, y: y - 9, width: w, height: 17, rx: 4,
+          fill: bg, stroke: border, 'stroke-width': 1.2
+        }));
+        const t = createSvgEl('text', {
+          x, y: y + 3.5, fill: '#ffffff', 'font-size': 10.5, 'font-weight': '700',
+          'font-family': 'monospace', 'text-anchor': 'middle'
+        });
+        t.textContent = text;
+        g.appendChild(t);
+        layerOverlay.appendChild(g);
+      };
+
+      const u8Done = reworkDoneSet.has('rework_u8_u35');
+      ['U8', 'U35'].forEach(des => {
+        const c = byDes.get(des);
+        if (!c) return;
+        const cx = sx(c.x), cy = sy(c.y);
+        layerOverlay.appendChild(createSvgEl('rect', {
+          x: cx - 32, y: cy - 28, width: 64, height: 56, rx: 6,
+          fill: 'none', stroke: u8Done ? '#4ade80' : '#f43f5e',
+          'stroke-width': 2.2, 'stroke-dasharray': u8Done ? 'none' : '5,3',
+          'pointer-events': 'none'
+        }));
+        drawBadge(cx, cy - 35, u8Done ? '✓ 已核3722' : '换 3722HS', u8Done ? '#15803d' : '#be123c', u8Done ? '#86efac' : '#fda4af');
+      });
+
+      const d12Done = reworkDoneSet.has('rework_d1_d2');
+      ['D1', 'D2'].forEach(des => {
+        const c = byDes.get(des);
+        if (!c) return;
+        const cx = sx(c.x), cy = sy(c.y);
+        if (!d12Done) {
+          layerOverlay.appendChild(createSvgEl('line', {
+            x1: cx - 22, y1: cy - 12, x2: cx + 22, y2: cy + 12,
+            stroke: '#ef4444', 'stroke-width': 3.2, 'stroke-linecap': 'round', 'pointer-events': 'none'
+          }));
+          layerOverlay.appendChild(createSvgEl('line', {
+            x1: cx - 22, y1: cy + 12, x2: cx + 22, y2: cy - 12,
+            stroke: '#ef4444', 'stroke-width': 3.2, 'stroke-linecap': 'round', 'pointer-events': 'none'
+          }));
+        }
+        drawBadge(cx - 52, cy, d12Done ? '✓ 已拆' : '✕ 拆掉', d12Done ? '#15803d' : '#991b1b', d12Done ? '#86efac' : '#fca5a5');
+      });
+
+      const u26 = byDes.get('U26');
+      if (u26) {
+        const u26Done = reworkDoneSet.has('rework_u26_pullup');
+        const p1x = sx(49.75), p1y = sy(-3.30);
+        const p8x = sx(55.16), p8y = sy(-3.30);
+        const midX = (p1x + p8x) / 2;
+        const archY = p1y - 26;
+        const color = u26Done ? '#4ade80' : '#fbbf24';
+        layerOverlay.appendChild(createSvgEl('path', {
+          d: `M ${p1x} ${p1y} Q ${midX} ${archY} ${p8x} ${p8y}`,
+          fill: 'none', stroke: '#020617', 'stroke-width': 5, 'stroke-linecap': 'round', 'pointer-events': 'none'
+        }));
+        layerOverlay.appendChild(createSvgEl('path', {
+          d: `M ${p1x} ${p1y} Q ${midX} ${archY} ${p8x} ${p8y}`,
+          fill: 'none', stroke: color, 'stroke-width': 2.6, 'stroke-dasharray': u26Done ? 'none' : '4,2',
+          'stroke-linecap': 'round', 'pointer-events': 'none'
+        }));
+        layerOverlay.appendChild(createSvgEl('circle', { cx: p1x, cy: p1y, r: 4.5, fill: color, stroke: '#020617', 'stroke-width': 1.2, 'pointer-events': 'none' }));
+        layerOverlay.appendChild(createSvgEl('circle', { cx: p8x, cy: p8y, r: 4.5, fill: color, stroke: '#020617', 'stroke-width': 1.2, 'pointer-events': 'none' }));
+        drawBadge(midX, archY - 6, u26Done ? '✓ 1↔8已飞10K' : '飞10K (1↔8)', u26Done ? '#15803d' : '#b45309', u26Done ? '#86efac' : '#fde68a');
+      }
+
+      const d34Done = reworkDoneSet.has('rework_d3_d4');
+      ['D3', 'D4'].forEach(des => {
+        const c = byDes.get(des);
+        if (!c) return;
+        const cx = sx(c.x), cy = sy(c.y);
+        layerOverlay.appendChild(createSvgEl('rect', {
+          x: cx - 35, y: cy - 16, width: 70, height: 32, rx: 4,
+          fill: 'none', stroke: d34Done ? '#4ade80' : '#f59e0b',
+          'stroke-width': 1.5, 'stroke-dasharray': '4,3', 'pointer-events': 'none'
+        }));
+        drawBadge(cx - 52, cy, d34Done ? '✓ 已核' : '选拆485', d34Done ? '#15803d' : '#92400e', d34Done ? '#86efac' : '#fcd34d');
+      });
+
+      const u37 = byDes.get('U37');
+      if (u37) {
+        const u37Done = reworkDoneSet.has('rework_u37_a5v');
+        drawBadge(sx(u37.x), sy(u37.y) - 36, u37Done ? '✓ A5V正常' : '测A5V 4.75~5.25V', u37Done ? '#15803d' : '#0369a1', u37Done ? '#86efac' : '#7dd3fc');
+      }
+
+      const u5 = byDes.get('U5');
+      if (u5 && (reworkFocusOnly || selectedDes === 'U5')) {
+        const u5Done = reworkDoneSet.has('rework_u5_ob');
+        drawBadge(sx(u5.x), sy(u5.y) - 62, u5Done ? '✓ OB已设' : 'OB: nSWBOOT0=0', u5Done ? '#15803d' : '#0369a1', u5Done ? '#86efac' : '#7dd3fc');
+      }
     }
 
     function renderStepFilters() {
@@ -2351,6 +2720,7 @@
     function renderAllUI() {
       renderBoardSelect();
       updateProgressUI();
+      renderRevAReworkPanel();
       renderInspector();
       renderConnPanel();
       renderBoard();
@@ -2377,6 +2747,11 @@
 
     document.getElementById('btnRevB2').addEventListener('click', () => switchRevision('revB2'));
     document.getElementById('btnRevA').addEventListener('click',  () => switchRevision('revA'));
+    document.getElementById('btnToggleReworkFocus').addEventListener('click', () => {
+      reworkFocusOnly = !reworkFocusOnly;
+      renderRevAReworkPanel();
+      renderBoard();
+    });
     document.querySelectorAll('.side-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         viewSide = btn.getAttribute('data-side') || 'T';

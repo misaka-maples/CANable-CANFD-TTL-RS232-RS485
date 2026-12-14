@@ -1,5 +1,7 @@
 # CANable-CANFD-TTL-RS232-RS485（隔离型四合一调试器）
 
+> **[Rev C 低成本隔离版](revC/README.md)**：独立首件方案，适配 **CA-IS3721HS** 和励至 **IB0505S-2W**，保留 10P 和常驻串口。隔离器方向、电源脚位与 B.2 不兼容。仅使用 [Rev C 制造文件](revC/fab/) 和[离线焊接定位页](revC/placement.html)；旧焊接地图不适用。未实测，先看[供电限制和首件检查](revC/REVIEW.md)。
+
 > **[Rev B.2 首件试制版](revB/README.md)**：10P 串口常驻使能，共用一个 CH340C，一次只接一种串口。顶面 SW4 仅控制 CAN / RS485 终端。稳压隔离电源、新外壳、制造包和[复审清单](revB/REVIEW.md)均在 `revB/`；交互焊接地图 [`soldering_map/`](soldering_map/index.html) 已同步升级为 **Rev B.2 双面（默认）+ 第一版 Rev A（含返修指引）双版本**。以下根目录 EDA 工程、外壳和 Gerber 仍为第一版原版存档，制板请使用 `revB/fab/`。
 
 基于立创开源硬件平台 `aperxman` 原版设计的二次升级版本：单 Type-C 正反插同时使用（`SL2.1A` USB Hub 分线）、主控升级为 **STM32G431 CAN-FD**（向下兼容经典 CAN 2.0）、全隔离电源与高速数字信号隔离，并集成了 **CAN-FD / TTL / RS232 / RS485** 四合一接口与工业级防护。

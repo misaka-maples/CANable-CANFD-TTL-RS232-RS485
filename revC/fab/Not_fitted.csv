@@ -1,0 +1,5 @@
+﻿Designator,Description,Reason
+C51,22pF,HSI build
+C52,22pF,HSI build
+TP1,SWD,5 test lands; no paste or header
+X3,8MHz,HSI build

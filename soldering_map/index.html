@@ -837,6 +837,22 @@
       font-size: 12px;
       color: #fbbf24;
     }
+    .pin-orient-tag {
+      display: inline-block;
+      padding: 0 5px;
+      border-radius: 4px;
+      background-color: rgba(20, 184, 166, 0.16);
+      border: 1px solid rgba(45, 212, 191, 0.35);
+      color: #5eead4;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .conn-src-orient {
+      background-color: rgba(250, 204, 21, 0.16);
+      border-color: rgba(250, 204, 21, 0.42);
+      color: #fde047;
+    }
   
     .rev-bar {
       display: flex;
@@ -1202,13 +1218,13 @@
             <div class="conn-controls">
               <label class="toggle-label">
                 <input id="toggleConnLines" type="checkbox" checked />
-                <span>显示飞线</span>
+                <span>高亮点位</span>
               </label>
               <label class="toggle-label">
                 <input id="togglePowerLines" type="checkbox" />
-                <span>含电源/地飞线</span>
+                <span>含电源/地点位</span>
               </label>
-              <button id="btnResetFocusNet" type="button" class="btn btn-primary" style="display: none;">查看全部网络</button>
+              <button id="btnResetFocusNet" type="button" class="btn btn-primary" style="display: none;">查看全部引脚</button>
             </div>
           </div>
           <div id="connList" class="conn-list"></div>
@@ -1841,6 +1857,118 @@
       }
     }
 
+    function getAllPadsForComponent(des) {
+      const padMap = new Map();
+      const comp = curItems().find(x => x.d === des);
+      if (comp && Array.isArray(comp.pads)) {
+        comp.pads.forEach(p => {
+          const pn = String(p[0]);
+          if (!padMap.has(pn)) padMap.set(pn, [pn, p[2], p[3]]);
+        });
+      }
+      for (const pins of Object.values(curNets())) {
+        pins.forEach(([d, p, x, y]) => {
+          if (d === des) {
+            const pn = String(p);
+            if (!padMap.has(pn)) padMap.set(pn, [pn, x, y]);
+          }
+        });
+      }
+      return [...padMap.values()];
+    }
+
+    function describePinOrientation(des, pinNum, pxmm, pymm) {
+      if (des === 'SWD' || des === 'TP1') return '测试焊盘';
+      const pads = getAllPadsForComponent(des);
+      if (!pads.length) return '';
+      const pts = pads.map(([pn, x, y]) => ({ pn, gx: sx(x), gy: sy(y) }));
+      const cur = pts.find(p => p.pn === String(pinNum)) || { pn: String(pinNum), gx: sx(pxmm), gy: sy(pymm) };
+
+      if (des === 'CN7') {
+        const sorted = [...pts].sort((a, b) => b.gy - a.gy);
+        const idx = sorted.findIndex(p => p.pn === cur.pn) + 1;
+        const edge = idx === 1 ? '·最下' : (idx === sorted.length ? '·最上' : '');
+        return `自下第${idx}孔${edge}`;
+      }
+      if (des === 'U37') {
+        const sorted = [...pts].sort((a, b) => a.gx - b.gx);
+        const idx = sorted.findIndex(p => p.pn === cur.pn) + 1;
+        const edge = idx === 1 ? '·最左' : (idx === sorted.length ? '·最右' : '');
+        return `自左第${idx}脚${edge}`;
+      }
+      if (des === 'U5') {
+        const comp = curItems().find(x => x.d === 'U5');
+        const cx = comp ? sx(comp.x) : pts.reduce((s, p) => s + p.gx, 0) / pts.length;
+        const cy = comp ? sy(comp.y) : pts.reduce((s, p) => s + p.gy, 0) / pts.length;
+        const lr = cur.gx >= cx ? '右' : '左';
+        const tb = cur.gy >= cy ? '下' : '上';
+        return `${lr}${tb}斜边`;
+      }
+      if (des === 'J1') {
+        const ys = pts.map(p => p.gy);
+        const minY = Math.min(...ys), maxY = Math.max(...ys);
+        const r = (cur.gy - minY) / Math.max(1, maxY - minY);
+        return r < 0.33 ? '右排上侧' : (r > 0.67 ? '右排下侧' : '右排中部');
+      }
+      if (pts.length === 2) {
+        const dx = Math.abs(pts[0].gx - pts[1].gx);
+        const dy = Math.abs(pts[0].gy - pts[1].gy);
+        if (dx >= dy) {
+          const isLeft = cur.gx <= (pts[0].gx + pts[1].gx) / 2;
+          const base = isLeft ? '左端' : '右端';
+          if (des.startsWith('LED')) return `${base}(${cur.pn === '1' ? '负极K' : '正极A'})`;
+          return base;
+        }
+        const isTop = cur.gy <= (pts[0].gy + pts[1].gy) / 2;
+        return isTop ? '上端' : '下端';
+      }
+
+      const xs = pts.map(p => p.gx);
+      const ys = pts.map(p => p.gy);
+      const midX = (Math.min(...xs) + Math.max(...xs)) / 2;
+      const midY = (Math.min(...ys) + Math.max(...ys)) / 2;
+      const spanX = Math.max(...xs) - Math.min(...xs);
+      const spanY = Math.max(...ys) - Math.min(...ys);
+      const countClusters = (arr, tol = 3.5) => {
+        const sorted = [...arr].sort((a, b) => a - b);
+        let c = 0, last = -Infinity;
+        sorted.forEach(v => { if (v - last > tol) { c++; last = v; } });
+        return c;
+      };
+      const clustersX = countClusters(xs);
+      const clustersY = countClusters(ys);
+
+      if (pts.length === 3) {
+        const leftGrp = pts.filter(p => p.gx <= midX).sort((a, b) => a.gy - b.gy);
+        const rightGrp = pts.filter(p => p.gx > midX).sort((a, b) => a.gy - b.gy);
+        const inLeft = leftGrp.some(p => p.pn === cur.pn);
+        const grp = inLeft ? leftGrp : rightGrp;
+        const side = inLeft ? '左' : '右';
+        if (grp.length === 1) return `${side}中单脚`;
+        return grp[0].pn === cur.pn ? `${side}上脚` : `${side}下脚`;
+      }
+
+      const isTopBottom = (clustersX !== clustersY) ? (clustersX > clustersY) : (spanX > spanY * 1.35);
+      if (isTopBottom) {
+        const topGrp = pts.filter(p => p.gy <= midY).sort((a, b) => a.gx - b.gx);
+        const botGrp = pts.filter(p => p.gy > midY).sort((a, b) => a.gx - b.gx);
+        const inTop = topGrp.some(p => p.pn === cur.pn);
+        const grp = inTop ? topGrp : botGrp;
+        const idx = grp.findIndex(p => p.pn === cur.pn) + 1;
+        const edge = grp.length > 1 ? (idx === 1 ? '·最左' : (idx === grp.length ? '·最右' : '')) : '';
+        return `${inTop ? '上' : '下'}排第${idx}脚${edge}`;
+      }
+
+      const leftGrp = pts.filter(p => p.gx <= midX).sort((a, b) => a.gy - b.gy);
+      const rightGrp = pts.filter(p => p.gx > midX).sort((a, b) => a.gy - b.gy);
+      const inLeft = leftGrp.some(p => p.pn === cur.pn);
+      const grp = inLeft ? leftGrp : rightGrp;
+      const idx = grp.findIndex(p => p.pn === cur.pn) + 1;
+      const side = inLeft ? '左' : '右';
+      const edge = grp.length > 1 ? (idx === 1 ? `·${side}上` : (idx === grp.length ? `·${side}下` : '')) : '';
+      return `${side}排第${idx}脚${edge}`;
+    }
+
     function renderConnections() {
       const layer = document.getElementById('layerConnections');
       if (!layer) return;
@@ -1848,39 +1976,20 @@
       const drawnNets = getDrawnNetsForComponent(selectedDes);
       if (!drawnNets.length) return;
 
-      drawnNets.forEach((n, netIdx) => {
-        const showPinLabels = Boolean(focusedNet) || n.peerPins.length <= 8;
-        n.peerPins.forEach((peer, pIdx) => {
+      const showPeerLabels = Boolean(focusedNet) || drawnNets.reduce((a, n) => a + n.peerPins.length, 0) <= 14;
+
+      drawnNets.forEach((n) => {
+        n.peerPins.forEach((peer) => {
           const [pDes, pPin, pxmm, pymm] = peer;
-          let bestSrc = n.srcPins[0];
-          let bestDist = Infinity;
-          n.srcPins.forEach(src => {
-            const d2 = (pxmm - src[2]) ** 2 + (pymm - src[3]) ** 2;
-            if (d2 < bestDist) { bestDist = d2; bestSrc = src; }
-          });
-          const x1 = sx(bestSrc[2]), y1 = sy(bestSrc[3]);
           const x2 = sx(pxmm), y2 = sy(pymm);
-          const dx = x2 - x1, dy = y2 - y1;
-          const dist = Math.hypot(dx, dy) || 1;
-          const sign = ((netIdx + pIdx) % 2 === 0) ? 1 : -1;
-          const bend = Math.min(34, dist * 0.14) * sign;
-          const cx = (x1 + x2) / 2 - (dy / dist) * bend;
-          const cy = (y1 + y2) / 2 + (dx / dist) * bend;
-          const dPath = `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
 
-          layer.appendChild(createSvgEl('path', {
-            d: dPath, fill: 'none', stroke: '#020617', 'stroke-width': 4.5, 'stroke-opacity': 0.65,
-            'stroke-linecap': 'round', 'pointer-events': 'none'
+          layer.appendChild(createSvgEl('circle', {
+            cx: x2, cy: y2, r: focusedNet ? 8.2 : 6.8,
+            fill: 'none', stroke: '#020617', 'stroke-width': 2.5, 'pointer-events': 'none'
           }));
-          const lineAttrs = {
-            d: dPath, fill: 'none', stroke: n.color, 'stroke-width': 2.2,
-            'stroke-linecap': 'round', 'pointer-events': 'none'
-          };
-          if (n.isPower) lineAttrs['stroke-dasharray'] = '6,3';
-          layer.appendChild(createSvgEl('path', lineAttrs));
-
           const dot = createSvgEl('circle', {
-            cx: x2, cy: y2, r: 4.2, fill: n.color, stroke: '#ffffff', 'stroke-width': 1.2,
+            cx: x2, cy: y2, r: focusedNet ? 5.8 : 4.8,
+            fill: n.color, stroke: '#ffffff', 'stroke-width': 1.5,
             style: pDes !== 'SWD' ? 'cursor: pointer;' : ''
           });
           if (pDes !== 'SWD') {
@@ -1888,12 +1997,12 @@
           }
           layer.appendChild(dot);
 
-          if (showPinLabels) {
+          if (showPeerLabels) {
             const lbl = createSvgEl('text', {
-              x: x2 + (x2 >= x1 ? 7 : -7), y: y2 - 5, fill: n.color,
-              'font-size': 12, 'font-weight': '700', 'font-family': 'monospace',
-              'text-anchor': x2 >= x1 ? 'start' : 'end',
-              stroke: '#020617', 'stroke-width': 3, 'paint-order': 'stroke', 'pointer-events': 'none'
+              x: x2 + 8, y: y2 - 5, fill: n.color,
+              'font-size': 11.5, 'font-weight': '700', 'font-family': 'monospace',
+              'text-anchor': 'start',
+              stroke: '#020617', 'stroke-width': 3.2, 'paint-order': 'stroke', 'pointer-events': 'none'
             });
             lbl.textContent = pDes === 'SWD' ? pPin : `${pDes}.${pPin}`;
             layer.appendChild(lbl);
@@ -1901,10 +2010,25 @@
         });
 
         n.srcPins.forEach(src => {
+          const x1 = sx(src[2]), y1 = sy(src[3]);
           layer.appendChild(createSvgEl('circle', {
-            cx: sx(src[2]), cy: sy(src[3]), r: 4.8,
-            fill: n.color, stroke: '#ffffff', 'stroke-width': 1.4, 'pointer-events': 'none'
+            cx: x1, cy: y1, r: 8.5,
+            fill: 'none', stroke: n.color, 'stroke-width': 1.8, 'stroke-opacity': 0.85, 'pointer-events': 'none'
           }));
+          layer.appendChild(createSvgEl('circle', {
+            cx: x1, cy: y1, r: 5.5,
+            fill: n.color, stroke: '#ffffff', 'stroke-width': 1.8, 'pointer-events': 'none'
+          }));
+          if (focusedNet || !n.isPower) {
+            const slbl = createSvgEl('text', {
+              x: x1 - 8, y: y1 + 4, fill: '#fef08a',
+              'font-size': 11, 'font-weight': '700', 'font-family': 'monospace',
+              'text-anchor': 'end',
+              stroke: '#020617', 'stroke-width': 3.2, 'paint-order': 'stroke', 'pointer-events': 'none'
+            });
+            slbl.textContent = `P${src[1]}`;
+            layer.appendChild(slbl);
+          }
         });
       });
     }
@@ -2501,7 +2625,7 @@
       });
 
       document.getElementById('connSummary').textContent =
-        `共 ${nets.length} 条网络 · 连通 ${uniquePeers.size} 个其他元件（${totalPeerPins} 个引脚）｜信号 ${sigCount} / 电源地 ${pwrCount}`;
+        `共 ${nets.length} 条网络 · 连通 ${uniquePeers.size} 个其他元件（${totalPeerPins} 个引脚）｜信号 ${sigCount} / 电源地 ${pwrCount}（点击任意脚高亮其连接点位）`;
       const resetBtn = document.getElementById('btnResetFocusNet');
       if (resetBtn) resetBtn.style.display = focusedNet ? 'inline-block' : 'none';
 
@@ -2512,7 +2636,20 @@
         return;
       }
 
+      // Expand into per-pin rows sorted by pin number so each physical pin shows its exact position
+      const pinEntries = [];
       nets.forEach(n => {
+        n.srcPins.forEach(src => {
+          pinEntries.push({ pin: src[1], px: src[2], py: src[3], n });
+        });
+      });
+      pinEntries.sort((a, b) => {
+        const na = parseInt(a.pin, 10), nb = parseInt(b.pin, 10);
+        if (!Number.isNaN(na) && !Number.isNaN(nb) && na !== nb) return na - nb;
+        return String(a.pin).localeCompare(String(b.pin));
+      });
+
+      pinEntries.forEach(({ pin, px, py, n }) => {
         const isFocused = focusedNet === n.net;
         const isDrawn = drawnSet.has(n.net);
         const row = document.createElement('div');
@@ -2537,7 +2674,12 @@
 
         const srcSpan = document.createElement('span');
         srcSpan.className = 'conn-src-pin mono';
-        srcSpan.textContent = `${selectedDes} Pin ${n.srcPins.map(p => p[1]).join(', ')}`;
+        srcSpan.textContent = `${selectedDes} Pin ${pin}`;
+
+        const orientStr = describePinOrientation(selectedDes, pin, px, py);
+        const orientSpan = document.createElement('span');
+        orientSpan.className = 'pin-orient-tag conn-src-orient';
+        orientSpan.textContent = orientStr || '引脚';
 
         const netSpan = document.createElement('span');
         netSpan.className = 'conn-net-name mono';
@@ -2548,27 +2690,33 @@
         typeBadge.className = 'conn-type-badge ' + (isGnd ? 'conn-type-gnd' : (n.isPower ? 'conn-type-pwr' : 'conn-type-sig'));
         typeBadge.textContent = isGnd ? '地' : (n.isPower ? '电源' : '信号');
 
-        left.appendChild(swatch); left.appendChild(srcSpan); left.appendChild(netSpan); left.appendChild(typeBadge);
+        left.appendChild(swatch);
+        left.appendChild(srcSpan);
+        if (orientStr) left.appendChild(orientSpan);
+        left.appendChild(netSpan);
+        left.appendChild(typeBadge);
 
         const statSpan = document.createElement('span');
         statSpan.className = 'conn-stat-text mono';
-        statSpan.textContent = `直连 ${n.peerCompsCount} 个元件 / ${n.peerPins.length} 个引脚${isFocused ? '（已锁定单网）' : (isDrawn ? '（已连线）' : '（点此聚焦飞线）')}`;
+        statSpan.textContent = `连 ${n.peerCompsCount} 元件 / ${n.peerPins.length} 脚${isFocused ? '（图上仅高亮此脚）' : (isDrawn ? '（已高亮点位）' : '（点此高亮图上点位）')}`;
 
         top.appendChild(left); top.appendChild(statSpan); row.appendChild(top);
 
         const peersDiv = document.createElement('div');
         peersDiv.className = 'conn-peers';
         n.peerPins.forEach(peer => {
-          const [pDes, pPin] = peer;
+          const [pDes, pPin, pxmm, pymm] = peer;
           const chip = document.createElement('button');
           chip.type = 'button';
           chip.className = 'peer-chip mono' + (pDes === 'SWD' || pDes === 'TP1' ? ' swd' : '');
           const pObj = curItems().find(x => x.d === pDes);
+          const pOrient = describePinOrientation(pDes, pPin, pxmm, pymm);
           let extra = '';
+          if (pOrient) extra += ` <span class="pin-orient-tag">${escapeHtml(pOrient)}</span>`;
           if (pObj && pObj.side === 'B') extra += '<span class="side-tag-b">底</span>';
           if (sets.dnp.has(pDes)) extra += ' <span class="peer-tag-dnp">不焊</span>';
           else if (sets.opt.has(pDes)) extra += ' <span class="peer-tag-opt">选配</span>';
-          chip.innerHTML = `${escapeHtml(pDes)} · ${pDes === 'SWD' ? escapeHtml(pPin) : 'Pin ' + escapeHtml(pPin)}${extra}`;
+          chip.innerHTML = `${escapeHtml(pDes)}·${pDes === 'SWD' ? escapeHtml(pPin) : 'P' + escapeHtml(pPin)}${extra}`;
           chip.addEventListener('click', (e) => {
             e.stopPropagation();
             if (pDes !== 'SWD') selectComponent(pDes);
